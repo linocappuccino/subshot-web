@@ -931,7 +931,10 @@ export function IdeaBoard({
     if (activeScene === id) setActiveScene(null);
   }
   function goToScene(scene: BoardView) {
-    zoomToRect(scene, { animate: true, pad: 0, maxScale: MAX_SCALE });
+    // 2026-11-29 (Lino: «das muss viel simpler und schneller gehen») — on a phone the board jumps straight to the scene:
+    // every animation frame re-renders the whole board, on a big board that made the flight slow and jerky
+    const phone = typeof window !== "undefined" && window.matchMedia("(max-width: 639px)").matches;
+    zoomToRect(scene, { animate: !phone, pad: 0, maxScale: MAX_SCALE });
     setActiveScene(scene.id);
   }
 

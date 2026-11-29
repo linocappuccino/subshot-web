@@ -8,7 +8,6 @@
  * miniature of that area (it stays current when the board changes). */
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { createPortal } from "react-dom";
 import { useLanguage } from "@/lib/i18n";
 import { ConfirmDialog } from "../ui/ConfirmDialog";
 import {
@@ -27,7 +26,7 @@ import { strokePath } from "./BoardElementView";
 
 const THUMB_H = 56;
 
-function Thumb({ view, elements, fit = false }: { view: BoardView; elements: BoardElement[]; fit?: boolean }) {
+function Thumb({ view, elements }: { view: BoardView; elements: BoardElement[] }) {
   const shown = useMemo(() => {
     const hidden = hiddenElementIds(elements);
     const pad = Math.max(view.w, view.h) * 0.05;
@@ -36,17 +35,6 @@ function Thumb({ view, elements, fit = false }: { view: BoardView; elements: Boa
       .filter((el) => el.x < view.x + view.w + pad && el.x + el.w > view.x - pad && el.y < view.y + view.h + pad && el.y + el.h > view.y - pad)
       .sort((a, b) => a.z - b.z);
   }, [elements, view]);
-  if (fit) {
-    // 2026-11-29 (phone sheet) — the whole saved area, never cropped: full row width in the area's own aspect ratio,
-    // 96…200 px high (a very wide / tall area gets letterboxed instead of cut)
-    return (
-      <svg width="100%" viewBox={`${view.x} ${view.y} ${view.w} ${view.h}`} preserveAspectRatio="xMidYMid meet" className="block rounded-lg bg-[#141415]" style={{ aspectRatio: `${view.w} / ${view.h}`, minHeight: 96, maxHeight: 200 }}>
-        {shown.map((el) => (
-          <ThumbEl key={el.id} el={el} />
-        ))}
-      </svg>
-    );
-  }
   const w = Math.round(Math.min(150, Math.max(THUMB_H * 0.75, (THUMB_H * view.w) / view.h)));
   return (
     <svg width={w} height={THUMB_H} viewBox={`${view.x} ${view.y} ${view.w} ${view.h}`} preserveAspectRatio="xMidYMid slice" className="block rounded-md bg-[#141415]">
@@ -244,7 +232,6 @@ export function BoardScenesBar({
       <>
         <PhoneScenes
           views={views}
-          elements={elements}
           editable={editable}
           activeId={activeId}
           onCapture={onCapture}
@@ -383,12 +370,12 @@ export function BoardScenesBar({
   );
 }
 
-/** 2026-11-29 (Lino, iPhone) — the scenes on a phone: one compact button, a sheet from below with the list.
- * Same rights as the strip: viewers who can't edit (clients, share links) only fly to a scene — no saving,
- * renaming or deleting. */
+/** 2026-11-29 (Lino, iPhone: «das muss viel simpler und schneller gehen») — the scenes on a phone: ONE row of big
+ * name pills right above the tool row, swipe sideways. «+» saves the current view at once («Szene n», no question),
+ * a tap on a pill flies there, a long press (500 ms) opens Umbenennen / Löschen. Same rights as the strip: viewers
+ * who can't edit (clients, share links) only fly — no «+», no long-press menu. */
 function PhoneScenes({
   views,
-  elements,
   editable,
   activeId,
   onCapture,
@@ -397,7 +384,6 @@ function PhoneScenes({
   onGo,
 }: {
   views: BoardView[];
-  elements: BoardElement[];
   editable: boolean;
   activeId: string | null;
   onCapture: (name: string) => void;
@@ -406,228 +392,139 @@ function PhoneScenes({
   onGo: (view: BoardView) => void;
 }) {
   const { t } = useLanguage();
-  const [open, setOpen] = useState(false);
-  const [naming, setNaming] = useState<string | null>(null);
+  const rowRef = useRef<HTMLDivElement>(null);
+  const [menu, setMenu] = useState<{ v: BoardView; left: number } | null>(null);
   const [renaming, setRenaming] = useState<{ id: string; name: string } | null>(null);
-  const [menuFor, setMenuFor] = useState<string | null>(null);
-  const [drag, setDrag] = useState(0);
-  const [dragging, setDragging] = useState(false);
-  const dragStart = useRef<number | null>(null);
   const nameRef = useRef<HTMLInputElement>(null);
-  const editing = naming !== null ? "new" : renaming?.id ?? null;
-  useEffect(() => {
-    if (editing) nameRef.current?.select();
-  }, [editing]);
+  const press = useRef<{ timer: ReturnType<typeof setTimeout> | null; fired: boolean; x: number; y: number }>({ timer: null, fired: false, x: 0, y: 0 });
 
-  const close = () => {
-    setOpen(false);
-    setNaming(null);
-    setRenaming(null);
-    setMenuFor(null);
-    setDrag(0);
-  };
-  const saveNew = () => {
-    onCapture((naming ?? "").trim() || `${t("ideaBoard.scenes.default")} ${views.length + 1}`);
-    setNaming(null);
+  // the active scene is scrolled into view
+  useEffect(() => {
+    const row = rowRef.current;
+    const el = activeId ? row?.querySelector<HTMLElement>(`[data-scene-pill="${CSS.escape(activeId)}"]`) : null;
+    if (row && el) {
+      const l = el.offsetLeft - row.offsetLeft;
+      if (l < row.scrollLeft + 8) row.scrollTo({ left: Math.max(0, l - 8), behavior: "smooth" });
+      else if (l + el.offsetWidth > row.scrollLeft + row.clientWidth - 8) row.scrollTo({ left: l + el.offsetWidth - row.clientWidth + 8, behavior: "smooth" });
+    }
+  }, [activeId, views.length]);
+  useEffect(() => {
+    if (renaming) nameRef.current?.select();
+  }, [renaming]);
+
+  if (!views.length && !editable) return null;
+
+  const cancelPress = () => {
+    if (press.current.timer) clearTimeout(press.current.timer);
+    press.current.timer = null;
   };
   const saveRename = () => {
     if (renaming) onRename(renaming.id, renaming.name.trim() || t("ideaBoard.scenes.default"));
     setRenaming(null);
   };
-  const camera = (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z" />
-      <circle cx="12" cy="13" r="3.5" />
-    </svg>
-  );
 
   return (
-    <>
-      <div data-board-scenesbar className={`absolute z-30 left-2 ${editable ? "bottom-[calc(max(8px,env(safe-area-inset-bottom))_+_58px)]" : "bottom-3"}`}>
-        <button
-          data-board-ui
-          data-scenes-open
-          onClick={() => setOpen(true)}
-          className="h-[42px] px-3 flex items-center gap-2 rounded-xl bg-[#1c1c1e]/95 border border-white/10 shadow-xl backdrop-blur text-sm font-semibold text-white/85"
+    <div
+      data-board-scenesbar
+      data-board-ui
+      className={`absolute z-30 left-2 right-2 ${editable ? "bottom-[calc(max(8px,env(safe-area-inset-bottom))_+_114px)]" : "bottom-[60px]"}`}
+    >
+      {(menu || renaming) && <div className="fixed inset-0 z-0" onPointerDown={() => (renaming ? saveRename() : setMenu(null))} />}
+      {menu && (
+        <div data-scene-menu className="absolute bottom-full mb-2 z-10 w-44 rounded-xl bg-[#2c2c2e] border border-white/10 shadow-xl overflow-hidden" style={{ left: menu.left }}>
+          <button
+            className="w-full h-11 px-4 text-left text-[15px] text-white/90 border-b border-white/10"
+            onClick={() => {
+              setRenaming({ id: menu.v.id, name: menu.v.name });
+              setMenu(null);
+            }}
+          >
+            {t("ideaBoard.scenes.rename")}
+          </button>
+          <button
+            data-scene-delete
+            className="w-full h-11 px-4 text-left text-[15px] text-red-400"
+            onClick={() => {
+              onAskDelete(menu.v);
+              setMenu(null);
+            }}
+          >
+            {t("ideaBoard.scenes.delete")}
+          </button>
+        </div>
+      )}
+      {renaming && (
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            saveRename();
+          }}
+          className="absolute bottom-full mb-2 left-0 right-0 z-10 flex gap-2 p-1.5 rounded-xl bg-[#2c2c2e] border border-white/10 shadow-xl"
         >
-          {camera}
-          {t("ideaBoard.scenes.button", { n: views.length })}
-        </button>
-      </div>
-      {open &&
-        typeof document !== "undefined" &&
-        createPortal(
-          <div data-scenes-sheet className="fixed inset-0 z-[100]">
-            <div className="absolute inset-0 bg-black/50" onClick={close} />
-            <div
-              className="absolute inset-x-0 bottom-0 h-[70dvh] flex flex-col rounded-t-2xl bg-[#1c1c1e] border-t border-white/10 shadow-2xl text-white"
-              style={{ transform: drag ? `translateY(${drag}px)` : undefined, transition: dragging ? "none" : "transform 0.2s" }}
-            >
-              {/* header: swipe down here to close */}
-              <div
-                className="shrink-0 touch-none select-none px-4 pt-2 pb-3"
-                onPointerDown={(e) => {
-                  dragStart.current = e.clientY;
-                  setDragging(true);
-                  try {
-                    e.currentTarget.setPointerCapture(e.pointerId);
-                  } catch {
-                    /* the pointer is already gone */
-                  }
-                }}
-                onPointerMove={(e) => {
-                  if (dragStart.current !== null) setDrag(Math.max(0, e.clientY - dragStart.current));
-                }}
-                onPointerUp={() => {
-                  dragStart.current = null;
-                  setDragging(false);
-                  if (drag > 80) close();
-                  else setDrag(0);
-                }}
-                onPointerCancel={() => {
-                  dragStart.current = null;
-                  setDragging(false);
-                  setDrag(0);
-                }}
-              >
-                <div className="mx-auto mb-2 h-1.5 w-10 rounded-full bg-white/25" />
-                <div className="flex items-center justify-between">
-                  <h2 className="text-base font-semibold">{t("ideaBoard.scenes.sheetTitle")}</h2>
-                  <button
-                    data-scenes-close
-                    onPointerDown={(e) => e.stopPropagation()}
-                    onClick={close}
-                    aria-label={t("ideaBoard.scenes.close")}
-                    className="w-9 h-9 rounded-full bg-white/10 text-white/80 text-lg leading-none flex items-center justify-center"
-                  >
-                    ×
-                  </button>
-                </div>
-              </div>
-              <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-4 pb-[max(16px,env(safe-area-inset-bottom))]">
-                {editable &&
-                  (naming === null ? (
-                    <button
-                      data-scenes-capture
-                      onClick={() => setNaming(`${t("ideaBoard.scenes.default")} ${views.length + 1}`)}
-                      className="w-full h-12 mb-4 rounded-xl bg-blue-600 text-[15px] font-semibold text-white flex items-center justify-center gap-2"
-                    >
-                      {camera}
-                      {t("ideaBoard.scenes.captureCurrent")}
-                    </button>
-                  ) : (
-                    <form
-                      onSubmit={(e) => {
-                        e.preventDefault();
-                        saveNew();
-                      }}
-                      className="mb-4 flex items-center gap-2"
-                    >
-                      <input
-                        ref={nameRef}
-                        data-scenes-name
-                        value={naming}
-                        onChange={(e) => setNaming(e.target.value)}
-                        maxLength={80}
-                        placeholder={t("ideaBoard.scenes.namePlaceholder")}
-                        className="flex-1 min-w-0 h-12 px-3 rounded-xl bg-white/10 text-base text-white outline-none focus:ring-2 focus:ring-blue-500"
-                      />
-                      <button type="submit" className="h-12 px-4 rounded-xl bg-blue-600 text-sm font-semibold text-white">
-                        {t("ideaBoard.scenes.save")}
-                      </button>
-                      <button type="button" onClick={() => setNaming(null)} aria-label={t("common.cancel")} className="h-12 w-12 rounded-xl bg-white/10 text-white/70 text-lg">
-                        ×
-                      </button>
-                    </form>
-                  ))}
-                {views.length === 0 && <p className="py-6 text-center text-sm text-white/50">{t("ideaBoard.scenes.empty")}</p>}
-                <ul className="flex flex-col gap-3">
-                  {views.map((v) => (
-                    <li key={v.id} data-scene-row={v.id} className={`relative rounded-xl p-2 ${activeId === v.id ? "bg-blue-600/25 ring-1 ring-blue-500" : "bg-white/[0.04]"}`}>
-                      <button
-                        className="block w-full text-left"
-                        onClick={() => {
-                          close();
-                          onGo(v);
-                        }}
-                      >
-                        <Thumb view={v} elements={elements} fit />
-                      </button>
-                      <div className="mt-2 flex items-start gap-2">
-                        {renaming?.id === v.id ? (
-                          <form
-                            className="flex-1 min-w-0 flex gap-2"
-                            onSubmit={(e) => {
-                              e.preventDefault();
-                              saveRename();
-                            }}
-                          >
-                            <input
-                              ref={nameRef}
-                              value={renaming.name}
-                              onChange={(e) => setRenaming({ id: v.id, name: e.target.value })}
-                              maxLength={80}
-                              className="flex-1 min-w-0 h-10 px-3 rounded-lg bg-white/10 text-base text-white outline-none focus:ring-2 focus:ring-blue-500"
-                            />
-                            <button type="submit" className="h-10 px-3 rounded-lg bg-blue-600 text-sm font-semibold">
-                              {t("ideaBoard.scenes.save")}
-                            </button>
-                          </form>
-                        ) : (
-                          <button
-                            className="flex-1 min-w-0 py-1.5 text-left text-[15px] leading-snug text-white/90 break-words"
-                            onClick={() => {
-                              close();
-                              onGo(v);
-                            }}
-                          >
-                            {v.name}
-                          </button>
-                        )}
-                        {editable && renaming?.id !== v.id && (
-                          <div className="relative shrink-0">
-                            <button
-                              data-scene-menu={v.id}
-                              aria-label={t("ideaBoard.scenes.more")}
-                              onClick={() => setMenuFor(menuFor === v.id ? null : v.id)}
-                              className="w-10 h-10 rounded-lg bg-white/10 text-white/80 text-lg leading-none flex items-center justify-center"
-                            >
-                              …
-                            </button>
-                            {menuFor === v.id && (
-                              <div className="absolute right-0 top-full mt-1 z-10 w-44 rounded-xl bg-[#2c2c2e] border border-white/10 shadow-xl overflow-hidden">
-                                <button
-                                  className="w-full px-4 py-3 text-left text-[15px] text-white/90 border-b border-white/10"
-                                  onClick={() => {
-                                    setMenuFor(null);
-                                    setRenaming({ id: v.id, name: v.name });
-                                  }}
-                                >
-                                  {t("ideaBoard.scenes.rename")}
-                                </button>
-                                <button
-                                  data-scene-delete={v.id}
-                                  className="w-full px-4 py-3 text-left text-[15px] text-red-400"
-                                  onClick={() => {
-                                    setMenuFor(null);
-                                    onAskDelete(v);
-                                  }}
-                                >
-                                  {t("ideaBoard.scenes.delete")}
-                                </button>
-                              </div>
-                            )}
-                          </div>
-                        )}
-                      </div>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            </div>
-          </div>,
-          document.body,
+          <input
+            ref={nameRef}
+            value={renaming.name}
+            onChange={(e) => setRenaming({ id: renaming.id, name: e.target.value })}
+            maxLength={80}
+            className="flex-1 min-w-0 h-10 px-3 rounded-lg bg-white/10 text-base text-white outline-none focus:ring-2 focus:ring-blue-500"
+          />
+          <button type="submit" className="h-10 px-4 rounded-lg bg-blue-600 text-sm font-semibold text-white">
+            {t("ideaBoard.scenes.save")}
+          </button>
+        </form>
+      )}
+      <div ref={rowRef} data-scenes-row className="relative flex items-center gap-2 overflow-x-auto overscroll-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        {editable && (
+          <button
+            data-scenes-add
+            // stays at the left edge while the pills scroll underneath
+            aria-label={t("ideaBoard.scenes.captureHint")}
+            onClick={() => onCapture(`${t("ideaBoard.scenes.default")} ${views.length + 1}`)}
+            className="sticky left-0 z-10 shrink-0 w-11 h-11 rounded-full bg-[#1c1c1e] border border-white/15 shadow-xl text-white/90 flex items-center justify-center active:bg-[#3a3a3c]"
+          >
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
+              <path d="M12 5v14M5 12h14" />
+            </svg>
+          </button>
         )}
-    </>
+        {views.map((v) => (
+          <button
+            key={v.id}
+            data-scene-pill={v.id}
+            onPointerDown={(e) => {
+              if (!editable) return;
+              press.current = { timer: null, fired: false, x: e.clientX, y: e.clientY };
+              const row = rowRef.current;
+              const left = Math.max(0, Math.min(e.currentTarget.offsetLeft - (row?.scrollLeft ?? 0), (row?.clientWidth ?? 300) - 176));
+              press.current.timer = setTimeout(() => {
+                press.current.fired = true;
+                press.current.timer = null;
+                setMenu({ v, left });
+              }, 500);
+            }}
+            onPointerMove={(e) => {
+              // a swipe of the row is not a long press
+              if (press.current.timer && Math.hypot(e.clientX - press.current.x, e.clientY - press.current.y) > 8) cancelPress();
+            }}
+            onPointerUp={cancelPress}
+            onPointerCancel={cancelPress}
+            onPointerLeave={cancelPress}
+            onContextMenu={(e) => e.preventDefault()}
+            onClick={() => {
+              if (press.current.fired) {
+                press.current.fired = false;
+                return;
+              }
+              onGo(v);
+            }}
+            className={`shrink-0 h-11 max-w-[220px] px-4 rounded-full border shadow-xl text-[15px] font-medium truncate select-none [-webkit-touch-callout:none] ${
+              activeId === v.id ? "bg-blue-600 border-blue-500 text-white" : "bg-[#1c1c1e]/95 border-white/15 text-white/90 active:bg-white/20"
+            }`}
+          >
+            {v.name}
+          </button>
+        ))}
+      </div>
+    </div>
   );
 }
