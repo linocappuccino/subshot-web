@@ -486,6 +486,36 @@ export function IdeaBoard({
 }) {
   const { t } = useLanguage();
   const viewportRef = useRef<HTMLDivElement>(null);
+  // 2026-11-29 (Lino, iPhone: the last tool was cut in half at the right edge) — on a phone the tool row is sized so a
+  // whole number of buttons fills it exactly (button width via --tb-w, ≤ 40 px) and scrolling snaps to button edges:
+  // at rest no icon is ever cut off, whatever the phone width
+  const toolsRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const bar = toolsRef.current;
+    if (!bar || typeof window === "undefined") return;
+    const phone = window.matchMedia("(max-width: 639px)");
+    const fit = () => {
+      if (!phone.matches) {
+        bar.style.removeProperty("--tb-w");
+        return;
+      }
+      const cs = getComputedStyle(bar);
+      const gap = parseFloat(cs.columnGap) || 0;
+      // one even pitch for every button (no extra gap after redo on a phone), so every snap stop — and the very end —
+      // shows exactly k whole buttons
+      const inner = bar.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+      const k = Math.max(1, Math.floor((inner + gap) / (40 + gap)));
+      bar.style.setProperty("--tb-w", `${Math.floor(((inner - (k - 1) * gap) / k) * 100) / 100}px`);
+    };
+    fit();
+    const ro = new ResizeObserver(fit);
+    ro.observe(bar);
+    phone.addEventListener("change", fit);
+    return () => {
+      ro.disconnect();
+      phone.removeEventListener("change", fit);
+    };
+  }, [editable]);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   // 2026-11-05, Lino: on the iPhone app a big board loaded 2× (first try ran out of memory, the app then reloaded in
@@ -5377,9 +5407,10 @@ export function IdeaBoard({
         <div
           data-board-ui
           data-board-tools
+          ref={toolsRef}
           // 2026-11-24 (Lino, iPhone: «der Canvas ist für Mobile noch gar nicht optimiert»): on a phone the tools are one
           // row at the bottom that you swipe sideways (undo / redo first), not a column that runs off the screen
-          className="absolute z-30 left-3 top-1/2 -translate-y-1/2 flex flex-col gap-1 p-1.5 rounded-2xl bg-[#1c1c1e]/95 border border-white/10 shadow-xl backdrop-blur max-sm:transform-none max-sm:translate-none max-sm:top-auto max-sm:left-2 max-sm:right-2 max-sm:bottom-[max(8px,env(safe-area-inset-bottom))] max-sm:flex-row max-sm:gap-0.5 max-sm:p-1 max-sm:overflow-x-auto max-sm:overscroll-contain max-sm:[scrollbar-width:none] sm:[@media(max-height:640px)]:grid sm:[@media(max-height:640px)]:grid-cols-2"
+          className="absolute z-30 left-3 top-1/2 -translate-y-1/2 flex flex-col gap-1 p-1.5 rounded-2xl bg-[#1c1c1e]/95 border border-white/10 shadow-xl backdrop-blur max-sm:transform-none max-sm:translate-none max-sm:top-auto max-sm:left-2 max-sm:right-2 max-sm:bottom-[max(8px,env(safe-area-inset-bottom))] max-sm:flex-row max-sm:gap-0.5 max-sm:p-1 max-sm:overflow-x-auto max-sm:overscroll-contain max-sm:[scrollbar-width:none] max-sm:[&::-webkit-scrollbar]:hidden max-sm:snap-x max-sm:snap-mandatory max-sm:scroll-px-1 sm:[@media(max-height:640px)]:grid sm:[@media(max-height:640px)]:grid-cols-2"
         >
           <ToolButton active={tool === "select"} title={t("ideaBoard.toolSelect")} onPress={() => setTool("select")}>
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M5 3l14 8-6 2-2 6z" /></svg>
@@ -5507,7 +5538,7 @@ export function IdeaBoard({
           <ToolButton className="max-sm:order-first" title={t("ideaBoard.undo")} onPress={undo} disabled={historyApi ? !historyApi.canUndo : historySize.undo === 0}>
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M9 14 4 9l5-5" /><path d="M4 9h11a5 5 0 0 1 0 10h-3" /></svg>
           </ToolButton>
-          <ToolButton className="max-sm:order-first max-sm:mr-1" title={t("ideaBoard.redo")} onPress={redo} disabled={historyApi ? !historyApi.canRedo : historySize.redo === 0}>
+          <ToolButton className="max-sm:order-first" title={t("ideaBoard.redo")} onPress={redo} disabled={historyApi ? !historyApi.canRedo : historySize.redo === 0}>
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m15 14 5-5-5-5" /><path d="M20 9H9a5 5 0 0 0 0 10h3" /></svg>
           </ToolButton>
           <input
@@ -5962,7 +5993,7 @@ function ToolButton({ title, onPress, active, disabled, popoverOpen, className =
       aria-label={title}
       disabled={disabled}
       onClick={onPress}
-      className={`group/tool relative w-10 h-10 shrink-0 sm:[@media(max-height:640px)]:w-9 sm:[@media(max-height:640px)]:h-9 rounded-xl flex items-center justify-center transition-colors disabled:opacity-30 ${active ? "bg-blue-600 text-white" : "text-white/75 hover:bg-white/10"} ${className}`}
+      className={`group/tool relative w-10 h-10 shrink-0 max-sm:w-[var(--tb-w,40px)] max-sm:snap-start sm:[@media(max-height:640px)]:w-9 sm:[@media(max-height:640px)]:h-9 rounded-xl flex items-center justify-center transition-colors disabled:opacity-30 ${active ? "bg-blue-600 text-white" : "text-white/75 hover:bg-white/10"} ${className}`}
     >
       {children}
       {!popoverOpen && (
