@@ -214,7 +214,12 @@ export function BoardScenesBar({
   };
 
   const askDelete = (v: BoardView) => setConfirmDelete(v);
+  // 2026-11-29 — the dialog is portaled to <body>, but React still bubbles its pointer events up the component
+  // tree into the board, which took them as a canvas press (pointer capture) and swallowed the click on
+  // «Abbrechen» / «Löschen»: stop them here
+  const stop = (e: React.SyntheticEvent) => e.stopPropagation();
   const deleteDialog = (
+    <span className="contents" onPointerDown={stop} onPointerMove={stop} onPointerUp={stop} onMouseDown={stop} onTouchStart={stop} onClick={stop} onDoubleClick={stop}>
     <ConfirmDialog
       open={confirmDelete !== null}
       title={t("ideaBoard.scenes.deleteTitle")}
@@ -225,6 +230,7 @@ export function BoardScenesBar({
       }}
       onCancel={() => setConfirmDelete(null)}
     />
+    </span>
   );
 
   if (phone) {
