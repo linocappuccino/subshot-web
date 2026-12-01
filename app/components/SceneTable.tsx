@@ -17,6 +17,7 @@ import { Menu, MenuItem } from "./ui/Menu";
 import { IconButton } from "./ui/Button";
 import { useSceneWeather, weatherLabel, weatherTitle } from "@/lib/sceneWeather";
 import { liveTableState } from "@/lib/liveTable";
+import { TimeFixedLock } from "./TimeFixedLock";
 
 /** Full-detail alternative to the card grid — every field the card shows
  * (image, description, dialogue lines, good-take, location, ...) still
@@ -299,6 +300,7 @@ function SceneRow({
         {scene.scheduled_at ? (
           <>
             {new Date(scene.scheduled_at).toLocaleString("de-CH", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}
+            <TimeFixedLock fixed={scene.time_fixed} className="ml-1" />
             {scene.duration_minutes ? (
               <>
                 <br />

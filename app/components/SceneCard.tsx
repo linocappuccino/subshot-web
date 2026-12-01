@@ -1,5 +1,6 @@
 "use client";
 
+import { TimeFixedLock } from "./TimeFixedLock";
 import { useEffect, useRef, useState } from "react";
 import { type DraggableAttributes, type DraggableSyntheticListeners } from "@dnd-kit/core";
 import { useSortable, arrayMove } from "@dnd-kit/sortable";
@@ -593,6 +594,7 @@ export function SceneCard({
             {scene.scheduled_at && (
               <p className="text-[11px] text-white/40 mt-1">
                 Start: {new Date(scene.scheduled_at).toLocaleString("de-CH", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" })}
+                <TimeFixedLock fixed={scene.time_fixed} className="ml-1" />
               </p>
             )}
           </div>
@@ -761,6 +763,7 @@ export function SceneCard({
                 <Pill icon={<CalendarIcon />} className="rounded-lg">
                   Start: {new Date(scene.scheduled_at).toLocaleString("de-CH", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" })}
                   {scene.duration_minutes ? ` · ${scene.duration_minutes} Min.` : ""}
+                  <TimeFixedLock fixed={scene.time_fixed} className="ml-1" />
                 </Pill>
               )}
               {/* 2026-10-12, Lino: weather at the scene's start and place */}

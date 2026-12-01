@@ -168,6 +168,8 @@ export interface Scene {
    * view has actually been reordered once — falls back to `sort_order`
    * until then, same de-facto order the Szenen-Reihenfolge already shows. */
   shooting_order: number | null;
+  /** 2026-12-01 — the board card's «Zeit fix» (read-only in the shot list) */
+  time_fixed?: boolean;
   is_intermediate_step: boolean;
   /** A "Projektinfo" tile (2026-07-10 redesign, replaces the old
    * Section.has_project_info attached-box concept) — behaves exactly like
