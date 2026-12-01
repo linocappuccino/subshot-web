@@ -2258,7 +2258,7 @@ export default function ProjectDetailPage({ params }: { params: Promise<{ id: st
                         <AuthImage path={thumbnailUrl} alt="" className="w-full h-full object-cover" />
                       </div>
                     )}
-                    <div className="font-semibold truncate pr-6">{section.name}</div>
+                    <div className="font-semibold leading-snug break-words [overflow-wrap:anywhere] pr-6">{section.name}</div>
                     <ShotlistProgress scenes={scenesIn(section.id)} />
                   </button>
                   {/* 2026-09-07 fix, Lino: "man muss hier auch ganze
@@ -2354,7 +2354,7 @@ export default function ProjectDetailPage({ params }: { params: Promise<{ id: st
                   className="w-full text-left p-4 rounded-2xl bg-white/[0.04] border border-white/10 hover:bg-white/[0.07] hover:border-white/20 transition-colors"
                   title={t("scriptOverview.unsectionedHint")}
                 >
-                  <div className="font-semibold truncate pr-6">{t("scriptOverview.unsectionedTitle")}</div>
+                  <div className="font-semibold leading-snug break-words [overflow-wrap:anywhere] pr-6">{t("scriptOverview.unsectionedTitle")}</div>
                   <ShotlistProgress scenes={unsectioned} />
                 </button>
                 {/* 2026-09-07, Lino: "ich kann 'ohne abschnitte' nicht

@@ -949,8 +949,8 @@ function ListRowShell({
           {thumbnail ?? <span className="text-base">{emoji}</span>}
         </div>
         <div className="min-w-0 flex-1">
-          <div className="text-sm font-semibold truncate">{label}</div>
-          {subtitle && <div className="text-xs text-white/40 truncate">{subtitle}</div>}
+          <div className="text-sm font-semibold leading-snug break-words [overflow-wrap:anywhere]">{label}</div>
+          {subtitle && <div className="text-xs text-white/40 break-words [overflow-wrap:anywhere]">{subtitle}</div>}
         </div>
         {badge}
       </Link>

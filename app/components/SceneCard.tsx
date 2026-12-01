@@ -585,7 +585,7 @@ export function SceneCard({
           <div className="flex-1 min-w-0 cursor-pointer" onClick={() => setExpanded(true)}>
             <div className="flex items-center gap-2 flex-wrap">
               <ColorBadge label={displayNumber != null ? String(displayNumber) : `${scene.number}${scene.letter ?? ""}`} color={color} />
-              <h3 className="font-semibold truncate">
+              <h3 className="font-semibold leading-snug min-w-0 break-words [overflow-wrap:anywhere]">
                 {scene.name ? renderHighlightedText(scene.name, "name", highlightAnnotations, highlightedAnnotationId, onAnnotationClick) : t("scene.unnamed")}
               </h3>
               {scene.priority && <ColorBadge label={t(`priority.${scene.priority}` as const)} color={color} />}

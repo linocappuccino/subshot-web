@@ -123,7 +123,7 @@ export function StorageOverviewModal({ open, onClose, onChanged }: { open: boole
           <div className="h-10 w-10 shrink-0 rounded-xl grid place-items-center text-lg" style={{ background: `${p.color || "#3875bd"}33` }}>{p.emoji || "🎬"}</div>
           <div className="min-w-0 flex-1">
             <div className="flex items-baseline gap-2 min-w-0">
-              <span className="truncate font-semibold text-[15px]">{p.name}</span>
+              <span className="font-semibold text-[15px] break-words [overflow-wrap:anywhere]">{p.name}</span>
               {p.client_name && <span className="truncate text-xs text-white/40 hidden sm:inline">{p.client_name}</span>}
             </div>
             <div className="mt-1.5 flex items-center gap-3">
