@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import { useDroppable } from "@dnd-kit/core";
 import { SortableContext, verticalListSortingStrategy, useSortable } from "@dnd-kit/sortable";
 import { useApi } from "@/lib/useApi";
@@ -15,6 +16,7 @@ import { useToast } from "./ui/Toast";
 import { Menu, MenuItem } from "./ui/Menu";
 import { IconButton } from "./ui/Button";
 import { useSceneWeather, weatherLabel, weatherTitle } from "@/lib/sceneWeather";
+import { liveTableState } from "@/lib/liveTable";
 
 /** Full-detail alternative to the card grid — every field the card shows
  * (image, description, dialogue lines, good-take, location, ...) still
@@ -30,6 +32,19 @@ import { useSceneWeather, weatherLabel, weatherTitle } from "@/lib/sceneWeather"
  * here used to swallow every drag before it could ever reach the page-level
  * handler — the exact bug that made cross-section drag impossible in the
  * table view (see project memory). */
+// 2026-12-01, Lino («läuft sichtbar was mit, das man sieht, wo man zeitlich liegt?» → «Ja, mit Jetzt-Linie»): on the
+// shooting day the list marks the scene that should be running by its planned time (blue, «läuft · noch X Min.»)
+// and, between scenes, a «Jetzt» line above the next one. Same planned times as the cards' pulse (scheduled_at +
+// duration); ticked-off / cancelled scenes keep their green / red and never count as running.
+function useMinuteNow(): number {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const id = window.setInterval(() => setNow(Date.now()), 60000);
+    return () => window.clearInterval(id);
+  }, []);
+  return now;
+}
+
 export function SceneTable({
   scenes,
   sceneNumberById,
@@ -60,6 +75,8 @@ export function SceneTable({
   const api = useApi();
   const toast = useToast();
   const { t } = useLanguage();
+  const now = useMinuteNow();
+  const live = liveTableState(scenes, now);
 
   async function toggleCompleted(scene: Scene) {
     try {
@@ -119,15 +136,18 @@ export function SceneTable({
             <th className="px-3 py-2.5 min-w-[140px]">{t("scene.goodTake")}</th>
             <th className="px-3 py-2.5 min-w-[140px]">{t("sceneTable.colAssignee")}</th>
             <th className="px-3 py-2.5 text-center w-16">{t("sceneTable.colShots")}</th>
-            {/* 2026-12-01, Lino: «zwei Kreise unter Ticked off?» — two states: Cancel (✕) and Tick off (✓), now labelled */}
-            <th className="px-3 py-2.5 text-center w-24 whitespace-nowrap">{t("sceneTable.colStatus")}</th>
+            {/* 2026-12-01, Lino: «woher soll man wissen welcher kreis was ist?» — two own columns, one circle each */}
+            <th className="px-2 py-2.5 text-center w-16 whitespace-nowrap">{t("sceneTable.colCancel")}</th>
+            <th className="px-2 py-2.5 text-center w-16 whitespace-nowrap">{t("sceneTable.colTickOff")}</th>
             <th className="w-10" />
           </tr>
         </thead>
         <SortableContext items={scenes.map((s) => s.id)} strategy={verticalListSortingStrategy}>
           <tbody>
             {scenes.map((scene) => (
+              <SceneRowWithLine key={scene.id} line={live.lineBeforeId === scene.id ? live.nextInMin : null} now={now}>
               <SceneRow
+                live={live.activeId === scene.id ? live.leftMin : null}
                 key={scene.id}
                 scene={scene}
                 displayNumber={sceneNumberById.get(scene.id)}
@@ -141,6 +161,7 @@ export function SceneTable({
                 onToggleDialogue={toggleDialogueLine}
                 insertionEdge={insertionIndicator?.targetId === scene.id ? insertionIndicator.edge : null}
               />
+              </SceneRowWithLine>
             ))}
             {/* Table equivalent of the grid's SectionDropZone — makes an
                 empty section (or dropping past the last row) a valid target
@@ -154,17 +175,39 @@ export function SceneTable({
   );
 }
 
+function SceneRowWithLine({ line, now, children }: { line: number | null; now: number; children: React.ReactNode }) {
+  const { t } = useLanguage();
+  if (line == null) return <>{children}</>;
+  const time = new Date(now).toLocaleTimeString("de-CH", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Zurich" });
+  return (
+    <>
+      <tr data-now-line aria-hidden>
+        <td colSpan={15} className="p-0">
+          <div className="relative flex items-center gap-2 py-1">
+            <span className="shrink-0 ml-2 px-2 py-0.5 rounded-full bg-blue-600 text-white text-[11px] font-semibold whitespace-nowrap">
+              {t("sceneTable.nowLine", { time, n: line })}
+            </span>
+            <span className="h-0.5 flex-1 bg-blue-500" />
+          </div>
+        </td>
+      </tr>
+      {children}
+    </>
+  );
+}
+
 function TableDropZone({ sectionId, insertionIndicator }: { sectionId: string | null; insertionIndicator?: { targetId: string } | null }) {
   const { setNodeRef } = useDroppable({ id: `section-drop:${sectionId ?? ""}`, data: { sectionId } });
   const active = insertionIndicator?.targetId === `section-drop:${sectionId ?? ""}`;
   return (
     <tr ref={setNodeRef}>
-      <td colSpan={14} className={`h-11 border-2 border-dashed transition-colors ${active ? "border-blue-500 bg-blue-500/10" : "border-transparent"}`} />
+      <td colSpan={15} className={`h-11 border-2 border-dashed transition-colors ${active ? "border-blue-500 bg-blue-500/10" : "border-transparent"}`} />
     </tr>
   );
 }
 
 function SceneRow({
+  live,
   scene,
   displayNumber,
   shots,
@@ -177,6 +220,8 @@ function SceneRow({
   onToggleDialogue,
   insertionEdge,
 }: {
+  /** minutes left when this is the scene that should be running now (shooting day), else null */
+  live?: number | null;
   scene: Scene;
   displayNumber?: number;
   shots: Shot[];
@@ -210,7 +255,7 @@ function SceneRow({
     <tr
       ref={setNodeRef}
       style={{ opacity: isDragging ? 0.4 : 1 }}
-      className={`relative border-t border-white/6 transition-colors hover:bg-white/[0.05] align-top ${scene.not_shot ? "bg-red-500/[0.06]" : scene.completed ? "bg-emerald-500/[0.06]" : ""} ${
+      className={`relative border-t border-white/6 transition-colors hover:bg-white/[0.05] align-top ${scene.not_shot ? "bg-red-500/[0.16]" : scene.completed ? "bg-emerald-500/[0.18]" : live != null ? "bg-blue-500/[0.16] shadow-[inset_3px_0_0_0_#3b82f6]" : ""} ${
         insertionEdge === "top" ? "shadow-[inset_0_2px_0_0_#3b82f6]" : insertionEdge === "bottom" ? "shadow-[inset_0_-2px_0_0_#3b82f6]" : ""
       }`}
     >
@@ -238,7 +283,14 @@ function SceneRow({
         <ColorBadge label={displayNumber != null ? String(displayNumber) : `${scene.number}${scene.letter ?? ""}`} color={color} />
       </td>
       <td className="px-3 py-2.5 font-medium cursor-pointer max-w-[160px]" onClick={() => onEditScene(scene)}>
-        {scene.is_project_info ? t("sceneTable.projectInfo") : scene.name || t("sceneTable.unnamedScene")}
+        <span className={scene.not_shot ? "line-through text-white/50" : undefined}>
+          {scene.is_project_info ? t("sceneTable.projectInfo") : scene.name || t("sceneTable.unnamedScene")}
+        </span>
+        {live != null && (
+          <span data-live-scene className="mt-1 block w-fit px-2 py-0.5 rounded-full bg-blue-600 text-white text-[11px] font-semibold whitespace-nowrap">
+            {t("sceneTable.liveRunning", { n: live })}
+          </span>
+        )}
       </td>
       <td className="px-3 py-2.5 cursor-pointer" onClick={() => onEditScene(scene)}>
         {scene.priority ? <ColorBadge label={t(`priority.${scene.priority}` as const)} color={color} /> : <span className="text-white/25">—</span>}
@@ -328,8 +380,8 @@ function SceneRow({
       <td className="px-3 py-2.5 text-center text-white/60 cursor-pointer" onClick={() => onEditScene(scene)}>
         {scene.is_intermediate_step ? "—" : shots.length}
       </td>
-      <td className="px-3 py-2.5">
-        <div className="flex items-center justify-center gap-1.5">
+      <td className="px-2 py-2.5">
+        <div className="flex items-center justify-center">
           <button
             onClick={(e) => {
               e.stopPropagation();
@@ -342,18 +394,22 @@ function SceneRow({
             <span
               className="inline-flex w-5 h-5 rounded-full border-[1.5px] items-center justify-center transition-colors"
               style={{
-                borderColor: scene.not_shot ? "#ef4444" : "rgba(255,255,255,0.3)",
+                borderColor: scene.not_shot ? "#ef4444" : "rgba(239,68,68,0.55)",
                 backgroundColor: scene.not_shot ? "#ef4444" : "transparent",
               }}
             >
               {/* the empty circle shows a faint ✕ so it reads as «Cancel», not as a second tick box */}
               {(
-                <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke={scene.not_shot ? "white" : "rgba(255,255,255,0.35)"} strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round">
+                <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke={scene.not_shot ? "white" : "rgba(239,68,68,0.9)"} strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round">
                   <path d="M18 6 6 18M6 6l12 12" />
                 </svg>
               )}
             </span>
           </button>
+        </div>
+      </td>
+      <td className="px-2 py-2.5">
+        <div className="flex items-center justify-center">
           <button
             onClick={(e) => {
               e.stopPropagation();
@@ -366,12 +422,12 @@ function SceneRow({
             <span
               className="inline-flex w-5 h-5 rounded-full border-[1.5px] items-center justify-center transition-colors"
               style={{
-                borderColor: scene.completed ? "#4caf6d" : "rgba(255,255,255,0.3)",
+                borderColor: scene.completed ? "#4caf6d" : "rgba(76,175,109,0.6)",
                 backgroundColor: scene.completed ? "#4caf6d" : "transparent",
               }}
             >
               {(
-                <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke={scene.completed ? "white" : "rgba(255,255,255,0.35)"} strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round">
+                <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke={scene.completed ? "white" : "rgba(76,175,109,0.95)"} strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round">
                   <path d="M20 6 9 17l-5-5" />
                 </svg>
               )}
