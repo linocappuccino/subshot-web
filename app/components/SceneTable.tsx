@@ -119,7 +119,8 @@ export function SceneTable({
             <th className="px-3 py-2.5 min-w-[140px]">{t("scene.goodTake")}</th>
             <th className="px-3 py-2.5 min-w-[140px]">{t("sceneTable.colAssignee")}</th>
             <th className="px-3 py-2.5 text-center w-16">{t("sceneTable.colShots")}</th>
-            <th className="px-3 py-2.5 text-center w-20">{t("sceneTable.colDone")}</th>
+            {/* 2026-12-01, Lino: «zwei Kreise unter Ticked off?» — two states: Cancel (✕) and Tick off (✓), now labelled */}
+            <th className="px-3 py-2.5 text-center w-24 whitespace-nowrap">{t("sceneTable.colStatus")}</th>
             <th className="w-10" />
           </tr>
         </thead>
@@ -334,8 +335,9 @@ function SceneRow({
               e.stopPropagation();
               onToggleNotShot(scene);
             }}
-            aria-label="Cancel"
-            title="Cancel"
+            data-scene-cancel
+            aria-label={t("sceneTable.cancelHint")}
+            title={t("sceneTable.cancelHint")}
           >
             <span
               className="inline-flex w-5 h-5 rounded-full border-[1.5px] items-center justify-center transition-colors"
@@ -344,8 +346,9 @@ function SceneRow({
                 backgroundColor: scene.not_shot ? "#ef4444" : "transparent",
               }}
             >
-              {scene.not_shot && (
-                <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round">
+              {/* the empty circle shows a faint ✕ so it reads as «Cancel», not as a second tick box */}
+              {(
+                <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke={scene.not_shot ? "white" : "rgba(255,255,255,0.35)"} strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round">
                   <path d="M18 6 6 18M6 6l12 12" />
                 </svg>
               )}
@@ -356,6 +359,9 @@ function SceneRow({
               e.stopPropagation();
               onToggleCompleted(scene);
             }}
+            data-scene-tickoff
+            aria-label={t("sceneTable.tickOffHint")}
+            title={t("sceneTable.tickOffHint")}
           >
             <span
               className="inline-flex w-5 h-5 rounded-full border-[1.5px] items-center justify-center transition-colors"
@@ -364,8 +370,8 @@ function SceneRow({
                 backgroundColor: scene.completed ? "#4caf6d" : "transparent",
               }}
             >
-              {scene.completed && (
-                <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round">
+              {(
+                <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke={scene.completed ? "white" : "rgba(255,255,255,0.35)"} strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round">
                   <path d="M20 6 9 17l-5-5" />
                 </svg>
               )}
