@@ -17,6 +17,7 @@ import { PublicAnnotationsSidebar } from "@/app/components/PublicAnnotationsSide
 import { PublicReferenceVideoBlock } from "@/app/components/PublicReferenceVideoBlock";
 import { PENDING_ANNOTATION_ID } from "@/app/components/PublicHighlightedText";
 import { SegmentedControl } from "@/app/components/ui/SegmentedControl";
+import { PublicSceneTable } from "@/app/components/PublicSceneTable";
 import { subscribeToChanges } from "@/lib/realtime";
 
 // 2026-07-21 (#268) — public no-login "Szenenpreview" (storyboard)
@@ -112,6 +113,19 @@ function PreviewScenesPageInner() {
   // (projects/[id]/page.tsx), read-only here: no DndContext, just which of
   // scenesFor/scenesInShootingOrder below feeds the grid.
   const [shotOrderMode, setShotOrderMode] = useState(false);
+  // 2026-12-02, Lino: guests switch between cards and the list view like the team; remembered per browser
+  const [guestView, setGuestView] = useState<"cards" | "list">("cards");
+  useEffect(() => {
+    try {
+      if (localStorage.getItem("subshotGuestSceneView") === "list") setGuestView("list");
+    } catch {}
+  }, []);
+  const chooseGuestView = (v: "cards" | "list") => {
+    setGuestView(v);
+    try {
+      localStorage.setItem("subshotGuestSceneView", v);
+    } catch {}
+  };
 
   function load(unlock: string | null, silent = false) {
     if (!silent) setLoading(true);
@@ -449,6 +463,16 @@ function PreviewScenesPageInner() {
   // way) but the open-section render below passes its own override that
   // just pulses the entry in place instead.
   function renderScenes(scenes: typeof unsectioned, onMark?: (ann: Annotation) => void) {
+    if (guestView === "list") {
+      return (
+        <PublicSceneTable
+          scenes={scenes}
+          displayNumber={(scene) => sceneNumberIn(scene.section_id).get(scene.id)}
+          shotsFor={(id) => shotsByScene.get(id) ?? []}
+          memberById={memberById}
+        />
+      );
+    }
     return (
       <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 items-start">
         {scenes.map((scene) => (
@@ -602,7 +626,19 @@ function PreviewScenesPageInner() {
                 <p className="text-sm">{t("previewScenesPage.noScenes")}</p>
               </div>
             ) : sectionsSorted.length === 0 ? (
-              renderScenes(unsectioned)
+              <>
+              <div data-guest-view-toggle className="mb-4 max-w-[220px]">
+                <SegmentedControl
+                  value={guestView}
+                  onChange={(v) => chooseGuestView(v)}
+                  options={[
+                    { value: "cards", label: t("publicScenes.viewCards") },
+                    { value: "list", label: t("publicScenes.viewList") },
+                  ]}
+                />
+              </div>
+              {renderScenes(unsectioned)}
+              </>
             ) : openSectionId === null ? (
               // 2026-08-31, Todoist #96 — Skript-Auswahlübersicht, same tile
               // shape/copy as the authenticated app's own openSectionId===null
@@ -680,7 +716,8 @@ function PreviewScenesPageInner() {
                         shotlist. 2026-09-11 — multi-video, see
                         ReferenceVideo's own doc comment on the backend. */}
                     <PublicReferenceVideoBlock videos={openSection.reference_videos} />
-                    <div className="mb-4 max-w-xs">
+                    <div className="mb-4 flex flex-wrap items-start gap-3">
+                    <div className="max-w-xs">
                       <SegmentedControl
                         value={shotOrderMode ? "shots" : "scenes"}
                         onChange={(v) => setShotOrderMode(v === "shots")}
@@ -689,6 +726,17 @@ function PreviewScenesPageInner() {
                           { value: "shots", label: t("scriptOverview.shotOrderTab") },
                         ]}
                       />
+                    </div>
+                    <div data-guest-view-toggle className="max-w-[220px]">
+                <SegmentedControl
+                  value={guestView}
+                  onChange={(v) => chooseGuestView(v)}
+                  options={[
+                    { value: "cards", label: t("publicScenes.viewCards") },
+                    { value: "list", label: t("publicScenes.viewList") },
+                  ]}
+                />
+              </div>
                     </div>
                     {renderScenes(scenes, (ann) => pulseAnnotation(ann.id))}
                     {/* 2026-09-07, several rounds of Lino feedback on this
