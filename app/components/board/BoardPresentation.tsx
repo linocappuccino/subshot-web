@@ -5,7 +5,7 @@ import { createPortal } from "react-dom";
 import { useLanguage } from "@/lib/i18n";
 import { PRIORITY_COLORS } from "@/lib/types";
 import type { SceneElement } from "@/lib/board";
-import { sanitizeBoardHtml } from "./BoardElementView";
+import { SceneShotBadge, sanitizeBoardHtml } from "./BoardElementView";
 
 /** 2026-10-08, Lino: presentation mode — the board's scene cards one by one
  * in number order, full screen (image, number in its priority color, title,
@@ -108,14 +108,15 @@ export function BoardPresentation({ scenes, startIndex = 0, onClose }: { scenes:
                 {t(`priority.${sc.priority}`)}
               </span>
             )}
+            <SceneShotBadge status={sc.shot_status} size="lg" />
           </div>
           <h2 className="text-2xl sm:text-3xl font-bold leading-tight">{sc.title || `${t("ideaBoard.scene")} ${sc.number}`}</h2>
           {html && <div className="board-text mt-4 text-base text-white/80" dangerouslySetInnerHTML={{ __html: html }} />}
           {(sc.dialogues ?? []).length > 0 && (
             <div className="mt-5 space-y-2">
               {(sc.dialogues ?? []).map((line, i) => (
-                <div key={i} className="flex gap-2 rounded-md bg-white/[0.06] border border-white/10 px-3 py-2 text-sm italic text-white/85">
-                  <span className="not-italic">🗣️</span>
+                <div key={i} className={`flex gap-2 rounded-md bg-white/[0.06] border border-white/10 px-3 py-2 text-sm italic ${sc.dialogues_done?.[i] ? "line-through text-white/40" : "text-white/85"}`}>
+                  <span className="not-italic">{sc.dialogues_done?.[i] ? "✅" : "🗣️"}</span>
                   {line}
                 </div>
               ))}

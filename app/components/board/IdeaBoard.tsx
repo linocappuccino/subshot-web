@@ -2692,7 +2692,18 @@ export function IdeaBoard({
     if (patch.dialogues !== undefined) {
       // empty lines are kept while typing in edit mode, but never saved
       const lines = patch.dialogues.map((l) => l.trim()).filter(Boolean);
-      if (JSON.stringify(lines) !== JSON.stringify(el.dialogues ?? [])) next.dialogues = lines;
+      if (JSON.stringify(lines) !== JSON.stringify(el.dialogues ?? [])) {
+        next.dialogues = lines;
+        // 2026-12-03 — the shot-list ticks follow the line texts (like the server's board_sync.card_status)
+        if (el.dialogues_done?.some(Boolean)) {
+          const pool = (el.dialogues ?? []).map((text, i) => ({ text, done: !!el.dialogues_done?.[i] }));
+          const done = lines.map((line) => {
+            const k = pool.findIndex((p) => p.text === line);
+            return k < 0 ? false : pool.splice(k, 1)[0].done;
+          });
+          next.dialogues_done = done.some(Boolean) ? done : undefined;
+        }
+      }
     }
     if (patch.title !== undefined && patch.title.trim() !== el.title) next.title = patch.title.trim();
     if (patch.html !== undefined) {

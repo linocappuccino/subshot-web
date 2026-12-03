@@ -6,6 +6,7 @@ import { IdeaBoard, type BoardPin, type BoardPinAnchor } from "./IdeaBoard";
 import { startDownload, type BoardVote } from "@/lib/board";
 import { BoardTodoContext } from "./BoardTodo";
 import { publicIdeasPreviewApi } from "@/lib/publicIdeasPreviewApi";
+import { subscribeToChanges } from "@/lib/realtime";
 import { useLanguage } from "@/lib/i18n";
 import type { BoardData, PublicBoardTodoList } from "@/lib/board";
 
@@ -72,9 +73,18 @@ export function PublicIdeaBoard({
         .catch(() => {});
     };
     const id = window.setInterval(tick, 6000);
+    // 2026-12-03, Lino («muss IMMER live sein»): shot-list ticks on the scene cards — the server pings the idea's
+    // channel once the board has them, so the client board re-reads right away instead of at the next poll
+    let pingTimer: number | undefined;
+    const unsub = subscribeToChanges("idea", ideaId, () => {
+      window.clearTimeout(pingTimer);
+      pingTimer = window.setTimeout(tick, 250);
+    });
     return () => {
       cancelled = true;
       window.clearInterval(id);
+      window.clearTimeout(pingTimer);
+      unsub();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [!!data, token, unlockToken, ideaId]);

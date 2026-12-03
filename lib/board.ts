@@ -138,6 +138,11 @@ export interface SceneElement extends BaseElement {
   date?: string;
   /** 🔒 the start stays put when "Zeiten verketten" moves the cards before it */
   time_fixed?: boolean;
+  /** 2026-12-03, Lino: read-only mirror of the linked shot-list scene — «Tick off» (done) / «Cancel» (not_shot),
+   * written by the server (app/board_sync.py); never set by the board */
+  shot_status?: "done" | "not_shot";
+  /** per dialogue line (same order): ticked off in the shot list */
+  dialogues_done?: boolean[];
 }
 
 /** 2026-10-29, Lino: "Timetable" — a Drehplan for the day. It stores nothing

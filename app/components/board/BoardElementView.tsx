@@ -21,6 +21,7 @@ const markPress = () => { pressStart = Date.now(); };
 const shortPress = () => Date.now() - pressStart < 500;
 import { PRIORITY_COLORS, type Priority } from "@/lib/types";
 import DOMPurify from "dompurify";
+import { useLanguage } from "@/lib/i18n";
 import { TodoNode, type TodoLabels } from "./BoardTodo";
 import { useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
@@ -342,6 +343,7 @@ function SceneNode({
   onMeasure: (h: number) => void;
 }) {
   const imgZoom = useContext(BoardImageZoomContext);
+  const { t } = useLanguage();
   const cardRef = useRef<HTMLDivElement>(null);
   const titleRef = useRef<HTMLInputElement>(null);
   const editorRef = useRef<HTMLDivElement>(null);
@@ -390,7 +392,10 @@ function SceneNode({
   return (
     <div
       ref={cardRef}
-      className="rounded-lg bg-[#232325] border border-white/10 overflow-hidden shadow-[0_2px_10px_rgba(0,0,0,0.35)]"
+      data-card-shot-status={el.shot_status ?? "open"}
+      className={`rounded-lg bg-[#232325] border overflow-hidden shadow-[0_2px_10px_rgba(0,0,0,0.35)] ${
+        el.shot_status === "done" ? "border-emerald-500/60" : el.shot_status === "not_shot" ? "border-red-500/50" : "border-white/10"
+      }`}
     >
       <div className="flex items-center gap-2.5 px-3 pt-3 pb-2">
         <div
@@ -424,11 +429,12 @@ function SceneNode({
               className="w-full bg-transparent text-[15px] font-semibold text-white/90 outline-none placeholder:text-white/30 select-text"
             />
           ) : (
-            <div className={`text-[15px] font-semibold truncate ${el.title ? "text-white/90" : "text-white/30"}`}>
+            <div className={`text-[15px] font-semibold truncate ${el.title ? "text-white/90" : "text-white/30"} ${el.shot_status === "not_shot" ? "line-through decoration-white/40" : ""}`}>
               {el.title || labels.sceneTitlePlaceholder}
             </div>
           )}
         </div>
+        <SceneShotBadge status={el.shot_status} />
       </div>
       {editing ? (
         // 2026-10-29, Lino: Drehzeit — Beginn / Ende / Dauer (two give the third) + 🔒
@@ -532,10 +538,17 @@ function SceneNode({
       {(editing ? lines.length > 0 : (el.dialogues?.length ?? 0) > 0) && (
         <div className="px-3 pb-2 flex flex-col gap-1.5">
           {(editing ? lines : el.dialogues ?? []).map((line, i) => (
-            <div key={i} className="flex items-start gap-2 rounded-md bg-white/[0.05] border border-white/10 px-2.5 py-1.5">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="shrink-0 mt-[3px] text-violet-300">
-                <path d="M21 11.5a8.4 8.4 0 0 1-9 8.4 8.6 8.6 0 0 1-3.8-.9L3 21l1.9-5.2A8.4 8.4 0 1 1 21 11.5z" />
-              </svg>
+            <div key={i} data-card-dialogue-done={!editing && el.dialogues_done?.[i] ? "1" : "0"} className="flex items-start gap-2 rounded-md bg-white/[0.05] border border-white/10 px-2.5 py-1.5">
+              {!editing && el.dialogues_done?.[i] ? (
+                // 2026-12-03 — ticked off in the shot list (read-only here)
+                <span title={t("ideaBoard.dialogueDoneHint")} className="shrink-0 mt-[3px] w-3.5 h-3.5 rounded-full bg-[#4caf6d] flex items-center justify-center">
+                  <svg width="8" height="8" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6 9 17l-5-5" /></svg>
+                </span>
+              ) : (
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="shrink-0 mt-[3px] text-violet-300">
+                  <path d="M21 11.5a8.4 8.4 0 0 1-9 8.4 8.6 8.6 0 0 1-3.8-.9L3 21l1.9-5.2A8.4 8.4 0 1 1 21 11.5z" />
+                </svg>
+              )}
               {editing ? (
                 <>
                   <input
@@ -570,7 +583,7 @@ function SceneNode({
                   </button>
                 </>
               ) : (
-                <span className="min-w-0 flex-1 text-sm italic text-white/80 break-words">{line}</span>
+                <span className={`min-w-0 flex-1 text-sm italic break-words ${el.dialogues_done?.[i] ? "line-through text-white/40" : "text-white/80"}`}>{line}</span>
               )}
             </div>
           ))}
@@ -590,6 +603,27 @@ function SceneNode({
         </div>
       )}
     </div>
+  );
+}
+
+/** 2026-12-03, Lino: the linked shot-list scene's «Tick off» / «Cancel» on the card (read-only mirror, server-written) */
+export function SceneShotBadge({ status, size = "sm" }: { status?: "done" | "not_shot"; size?: "sm" | "lg" }) {
+  const { t } = useLanguage();
+  if (status !== "done" && status !== "not_shot") return null;
+  const done = status === "done";
+  return (
+    <span
+      data-shot-badge={status}
+      title={t(done ? "ideaBoard.shotDoneHint" : "ideaBoard.shotCancelHint")}
+      className={`shrink-0 inline-flex items-center gap-1 rounded-full font-semibold whitespace-nowrap ${
+        size === "lg" ? "h-8 px-3 text-sm" : "h-6 px-2 text-[11px]"
+      } ${done ? "bg-emerald-500/20 text-emerald-300" : "bg-red-500/20 text-red-300"}`}
+    >
+      <svg width={size === "lg" ? 13 : 10} height={size === "lg" ? 13 : 10} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round">
+        {done ? <path d="M20 6 9 17l-5-5" /> : <path d="M18 6 6 18M6 6l12 12" />}
+      </svg>
+      {t(done ? "ideaBoard.shotDone" : "ideaBoard.shotCancel")}
+    </span>
   );
 }
 
