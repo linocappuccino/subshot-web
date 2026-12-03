@@ -61,19 +61,19 @@ export function PublicSceneTable({
   const nowTime = new Date(now).toLocaleTimeString("de-CH", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Zurich" });
   return (
     <div data-guest-table className="rounded-xl border border-white/10 bg-[#161616] overflow-x-auto">
-      <table className="w-full text-sm min-w-[980px]">
+      <table className="w-full text-sm min-w-[900px]">
         <thead>
           <tr className="text-left text-[10px] uppercase tracking-wider text-white/40">
-            <th className="px-3 py-2.5 w-14">{t("sceneTable.colImage")}</th>
-            <th className="px-3 py-2.5 w-12">{t("sceneTable.colNumber")}</th>
-            <th className="px-3 py-2.5">{t("sceneTable.colName")}</th>
-            <th className="px-3 py-2.5">{t("sceneTable.colPriority")}</th>
-            <th className="px-3 py-2.5">{t("sceneTable.colStart")}</th>
-            <th className="px-3 py-2.5">{t("sceneTable.colLocation")}</th>
-            <th className="px-3 py-2.5">{t("sceneTable.colDescription")}</th>
-            <th className="px-3 py-2.5">{t("sceneTable.colDialogue")}</th>
-            <th className="px-3 py-2.5">{t("sceneTable.colAssignee")}</th>
-            <th className="px-3 py-2.5 text-center">{t("sceneTable.colShots")}</th>
+            <th className="px-2 py-2.5 w-14">{t("sceneTable.colImage")}</th>
+            <th className="px-2 py-2.5 w-12">{t("sceneTable.colNumber")}</th>
+            <th className="px-2 xl:px-3 py-2.5 min-w-[130px]">{t("sceneTable.colName")}</th>
+            <th className="px-2 xl:px-3 py-2.5">{t("sceneTable.colPriority")}</th>
+            <th className="px-2 xl:px-3 py-2.5">{t("sceneTable.colStart")}</th>
+            <th className="px-2 xl:px-3 py-2.5">{t("sceneTable.colLocation")}</th>
+            <th className="px-2 xl:px-3 py-2.5 min-w-[150px]">{t("sceneTable.colDescription")}</th>
+            <th className="px-2 xl:px-3 py-2.5 min-w-[190px]">{t("sceneTable.colDialogue")}</th>
+            <th className="px-2 xl:px-3 py-2.5">{t("sceneTable.colAssignee")}</th>
+            <th className="px-2 py-2.5 text-center">{t("sceneTable.colShots")}</th>
             <th className="px-2 py-2.5 text-center w-16 whitespace-nowrap">{t("sceneTable.colCancel")}</th>
             <th className="px-2 py-2.5 text-center w-16 whitespace-nowrap">{t("sceneTable.colTickOff")}</th>
           </tr>
@@ -103,7 +103,7 @@ export function PublicSceneTable({
                 data-guest-row={scene.id}
                 className={`border-t border-white/6 align-top ${scene.not_shot ? "bg-red-500/[0.16]" : scene.completed ? "bg-emerald-500/[0.18]" : isLive ? "bg-blue-500/[0.16] shadow-[inset_3px_0_0_0_#3b82f6]" : ""}`}
               >
-                <td className="px-3 py-2.5">
+                <td className="px-2 py-2.5">
                   {img ? (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img src={img} alt="" className="w-11 h-11 object-cover rounded-lg" />
@@ -111,12 +111,12 @@ export function PublicSceneTable({
                     <div className="w-11 h-11 rounded-lg bg-white/5" />
                   )}
                 </td>
-                <td className="px-3 py-2.5">
+                <td className="px-2 py-2.5">
                   <span className="inline-flex min-w-[22px] h-[22px] px-1.5 rounded-full items-center justify-center text-[11px] font-bold text-white" style={{ backgroundColor: color }}>
                     {displayNumber(scene) ?? `${scene.number}${scene.letter ?? ""}`}
                   </span>
                 </td>
-                <td className="px-3 py-2.5 font-medium max-w-[180px] break-words">
+                <td className="px-2 xl:px-3 py-2.5 font-medium max-w-[200px] break-words">
                   <span className={scene.not_shot ? "line-through text-white/50" : undefined}>
                     {scene.is_project_info ? t("sceneTable.projectInfo") : scene.name || t("sceneTable.unnamedScene")}
                   </span>
@@ -126,7 +126,7 @@ export function PublicSceneTable({
                     </span>
                   )}
                 </td>
-                <td className="px-3 py-2.5">
+                <td className="px-2 xl:px-3 py-2.5">
                   {scene.priority ? (
                     <span className="inline-block px-2 py-0.5 rounded-full text-[11px] font-semibold text-white" style={{ backgroundColor: color }}>
                       {t(`priority.${scene.priority}` as const)}
@@ -135,7 +135,7 @@ export function PublicSceneTable({
                     <span className="text-white/25">—</span>
                   )}
                 </td>
-                <td className="px-3 py-2.5 text-white/70 whitespace-nowrap">
+                <td className="px-2 xl:px-3 py-2.5 text-white/70 whitespace-nowrap">
                   {scene.scheduled_at ? (
                     <>
                       {new Date(scene.scheduled_at).toLocaleString("de-CH", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Zurich" })}
@@ -151,9 +151,9 @@ export function PublicSceneTable({
                     <span className="text-white/25">—</span>
                   )}
                 </td>
-                <td className="px-3 py-2.5 text-white/70 max-w-[180px] break-words">{scene.location_address || <span className="text-white/25">—</span>}</td>
-                <td className="px-3 py-2.5 text-white/70 whitespace-pre-wrap max-w-[260px]">{scene.description || <span className="text-white/25">—</span>}</td>
-                <td className="px-3 py-2.5 max-w-[280px]">
+                <td className="px-2 xl:px-3 py-2.5 text-white/70 max-w-[180px] break-words">{scene.location_address || <span className="text-white/25">—</span>}</td>
+                <td className="px-2 xl:px-3 py-2.5 text-white/70 whitespace-pre-wrap break-words max-w-[360px]">{scene.description || <span className="text-white/25">—</span>}</td>
+                <td className="px-2 xl:px-3 py-2.5 max-w-[420px] break-words">
                   {scene.dialogue && <div className="italic text-white/50 mb-1">„{scene.dialogue}“</div>}
                   {dialogues.length > 0 ? (
                     <ul className="space-y-1">
@@ -167,8 +167,8 @@ export function PublicSceneTable({
                     <span className="text-white/25">—</span>
                   ) : null}
                 </td>
-                <td className="px-3 py-2.5 text-white/70 text-xs">{names.length ? names.join(", ") : <span className="text-white/25">—</span>}</td>
-                <td className="px-3 py-2.5 text-center text-white/60">{scene.is_intermediate_step ? "—" : shotsFor(scene.id).length}</td>
+                <td className="px-2 xl:px-3 py-2.5 text-white/70 text-xs">{names.length ? names.join(", ") : <span className="text-white/25">—</span>}</td>
+                <td className="px-2 py-2.5 text-center text-white/60">{scene.is_intermediate_step ? "—" : shotsFor(scene.id).length}</td>
                 <td className="px-2 py-2.5 text-center">
                   <Circle on={!!scene.not_shot} kind="cancel" label={t("sceneTable.cancelHint")} />
                 </td>

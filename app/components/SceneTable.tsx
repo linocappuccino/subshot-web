@@ -122,20 +122,20 @@ export function SceneTable({
           get real breathing room instead of being squeezed down to fit the
           viewport — the outer overflow-x-auto above picks up the slack with
           a horizontal scrollbar on narrower screens instead. */}
-      <table className="w-full min-w-[1540px] text-sm border-collapse">
+      <table className="w-full min-w-[1200px] text-sm border-collapse">
         <thead>
           <tr className="bg-white/[0.04] text-left text-[11px] font-semibold text-white/40 uppercase tracking-wide">
             <th className="w-6" />
             <th className="px-3 py-2.5 w-16">{t("sceneTable.colImage")}</th>
             <th className="px-3 py-2.5 w-16">{t("sceneTable.colNumber")}</th>
-            <th className="px-3 py-2.5 min-w-[160px]">{t("sceneTable.colName")}</th>
-            <th className="px-3 py-2.5 min-w-[110px]">{t("sceneTable.colPriority")}</th>
+            <th className="px-3 py-2.5 min-w-[140px]">{t("sceneTable.colName")}</th>
+            <th className="px-3 py-2.5 min-w-[90px]">{t("sceneTable.colPriority")}</th>
             <th className="px-3 py-2.5 min-w-[110px]">{t("sceneTable.colStart")}</th>
-            <th className="px-3 py-2.5 min-w-[220px]">{t("sceneTable.colLocation")}</th>
-            <th className="px-3 py-2.5 min-w-[320px]">{t("sceneTable.colDescription")}</th>
-            <th className="px-3 py-2.5 min-w-[320px]">{t("sceneTable.colDialogue")}</th>
-            <th className="px-3 py-2.5 min-w-[140px]">{t("scene.goodTake")}</th>
-            <th className="px-3 py-2.5 min-w-[140px]">{t("sceneTable.colAssignee")}</th>
+            <th className="px-3 py-2.5 min-w-[150px]">{t("sceneTable.colLocation")}</th>
+            <th className="px-3 py-2.5 min-w-[220px]">{t("sceneTable.colDescription")}</th>
+            <th className="px-3 py-2.5 min-w-[260px]">{t("sceneTable.colDialogue")}</th>
+            <th className="px-3 py-2.5 min-w-[110px]">{t("scene.goodTake")}</th>
+            <th className="px-3 py-2.5 min-w-[110px]">{t("sceneTable.colAssignee")}</th>
             <th className="px-3 py-2.5 text-center w-16">{t("sceneTable.colShots")}</th>
             {/* 2026-12-01, Lino: «woher soll man wissen welcher kreis was ist?» — two own columns, one circle each */}
             <th className="px-2 py-2.5 text-center w-16 whitespace-nowrap">{t("sceneTable.colCancel")}</th>

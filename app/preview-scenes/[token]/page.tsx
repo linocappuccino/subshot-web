@@ -81,7 +81,8 @@ function PreviewScenesPageInner() {
   // visibly pushes the content column left clear of it instead of just
   // floating on top.
   const [highlightSidebarCollapsed, setHighlightSidebarCollapsed] = useState(false);
-  const [sectionSidebarCollapsed, setSectionSidebarCollapsed] = useState(false);
+  // 2026-12-03, Lino: the comment/feedback column starts folded on every device — opened only via the arrow
+  const [sectionSidebarCollapsed, setSectionSidebarCollapsed] = useState(true);
   // 2026-09-10, Lino: "die kommentarleiste soll [auf mobile] anders ein und
   // ausblendbar sein... evtl. mit einem button öffnet sich die
   // kommentarspalte" — the desktop collapse-to-slim-tab above doesn't
@@ -448,7 +449,16 @@ function PreviewScenesPageInner() {
     );
   }
 
-  const sectionsSorted = useMemo(() => (data ? [...data.sections].sort((a, b) => a.sort_order - b.sort_order) : []), [data]);
+  // 2026-12-03, Lino: post-production groups (videos from Postpro «+ Video», MCP or the DaVinci plugin, named like
+  // the video, no scenes) are not shot lists — same rule as the team overview (projects/[id]/page.tsx); the API
+  // already drops them, this keeps an older API response from showing them as empty «0/0» tiles
+  const sectionsSorted = useMemo(() => {
+    if (!data) return [];
+    const withScenes = new Set(data.scenes.map((sc) => sc.section_id));
+    return [...data.sections]
+      .filter((s) => !s.is_unplanned && !(s.in_postproduction && !withScenes.has(s.id)))
+      .sort((a, b) => a.sort_order - b.sort_order);
+  }, [data]);
   const unsectioned = scenesFor(null);
 
   // 2026-09-07 fix, Lino: "und drückt man auf eine markierung muss es in
@@ -542,6 +552,7 @@ function PreviewScenesPageInner() {
     mode === "highlight" && openSectionId === null ? (highlightSidebarCollapsed ? COLLAPSED_SIDEBAR_WIDTH : HIGHLIGHT_SIDEBAR_WIDTH) : 0;
   const sectionSidebarReserve = openSectionId !== null ? (sectionSidebarCollapsed ? COLLAPSED_SIDEBAR_WIDTH : SECTION_SIDEBAR_WIDTH) : 0;
   const contentSidebarReserve = Math.max(highlightSidebarReserve, sectionSidebarReserve);
+  const listFullWidth = guestView === "list" && (openSectionId !== null || (data?.sections.length ?? 0) === 0);
 
   return (
     <div className="min-h-screen bg-[#161616] text-white" style={{ "--accent": data?.project_color ?? "#3875bd" } as React.CSSProperties}>
@@ -551,7 +562,8 @@ function PreviewScenesPageInner() {
         // content never needs to make room for them there at all; only the
         // CSS var itself is set unconditionally (harmless without the class
         // consuming it).
-        className={`max-w-6xl mx-auto w-full px-4 sm:px-6 pt-8 pb-28 transition-[padding-right] duration-200 ${
+        // 2026-12-03, Lino: the list view uses the full width in landscape (like the team's list), cards stay 72rem
+        className={`${listFullWidth ? "max-w-none" : "max-w-6xl"} mx-auto w-full px-4 sm:px-6 pt-8 pb-28 transition-[padding-right] duration-200 ${
           contentSidebarReserve ? "md:pr-[var(--sidebar-reserve)]" : ""
         }`}
         // 2026-09-08 follow-up audit fix: was capped at 45vw while the
@@ -627,8 +639,9 @@ function PreviewScenesPageInner() {
               </div>
             ) : sectionsSorted.length === 0 ? (
               <>
-              <div data-guest-view-toggle className="mb-4 max-w-[220px]">
+              <div data-guest-view-toggle className="mb-4 w-fit">
                 <SegmentedControl
+                  fit
                   value={guestView}
                   onChange={(v) => chooseGuestView(v)}
                   options={[
@@ -644,7 +657,8 @@ function PreviewScenesPageInner() {
               // shape/copy as the authenticated app's own openSectionId===null
               // branch (projects/[id]/page.tsx) — a click here is the whole
               // point of the feature: opens one shotlist to comment on it.
-              <div className="grid grid-cols-[repeat(auto-fill,minmax(220px,1fr))] gap-4">
+              // 2026-12-03, Lino: all tiles the same height (auto-rows-fr), names wrap instead of «…»
+              <div data-guest-overview className="grid grid-cols-[repeat(auto-fill,minmax(220px,1fr))] auto-rows-fr gap-4">
                 {sectionsSorted.map((section) => {
                   const scenes = scenesFor(section.id);
                   const doneCount = scenes.filter((s) => s.completed).length;
@@ -660,15 +674,14 @@ function PreviewScenesPageInner() {
                     <button
                       key={section.id}
                       onClick={() => setOpenSectionId(section.id)}
-                      className="text-left p-4 rounded-2xl bg-white/[0.04] border border-white/10 hover:bg-white/[0.07] hover:border-white/20 transition-colors"
+                      data-guest-section-tile
+                      className="h-full flex flex-col text-left p-4 rounded-2xl bg-white/[0.04] border border-white/10 hover:bg-white/[0.07] hover:border-white/20 transition-colors"
                     >
-                      {thumbnailUrl && (
-                        <div className="mb-3 rounded-xl overflow-hidden aspect-video bg-white/5">
-                          <PublicSceneMedia imageUrl={thumbnailUrl} className="w-full h-full object-cover" />
-                        </div>
-                      )}
-                      <div className="font-semibold truncate">{section.name}</div>
-                      <div className="text-sm text-white/50 mt-1">
+                      <div className="mb-3 rounded-xl overflow-hidden aspect-video bg-white/5 shrink-0">
+                        {thumbnailUrl && <PublicSceneMedia imageUrl={thumbnailUrl} className="w-full h-full object-cover" />}
+                      </div>
+                      <div className="font-semibold leading-snug break-words [overflow-wrap:anywhere]">{section.name}</div>
+                      <div className="text-sm text-white/50 mt-auto pt-1">
                         {doneCount}/{scenes.length} {t("scriptOverview.sceneCount")}
                       </div>
                     </button>
@@ -677,11 +690,11 @@ function PreviewScenesPageInner() {
                 {unsectioned.length > 0 && (
                   <button
                     disabled
-                    className="text-left p-4 rounded-2xl bg-white/[0.02] border border-white/5 opacity-50 cursor-default"
+                    className="h-full flex flex-col text-left p-4 rounded-2xl bg-white/[0.02] border border-white/5 opacity-50 cursor-default"
                     title={t("scriptOverview.unsectionedHint")}
                   >
-                    <div className="font-semibold truncate">{t("scriptOverview.unsectionedTitle")}</div>
-                    <div className="text-sm text-white/50 mt-1">{unsectioned.length}</div>
+                    <div className="font-semibold leading-snug break-words [overflow-wrap:anywhere]">{t("scriptOverview.unsectionedTitle")}</div>
+                    <div className="text-sm text-white/50 mt-auto pt-1">{unsectioned.length}</div>
                   </button>
                 )}
               </div>
@@ -703,7 +716,7 @@ function PreviewScenesPageInner() {
                         nochmals gross der titel des Videos" — moved above
                         the back button and bumped to match the page's own
                         h1 size (was a smaller h2 below the button). */}
-                    <h2 className="text-2xl font-bold text-white mb-3">{openSection.name}</h2>
+                    <h2 className="text-2xl font-bold text-white mb-3 break-words [overflow-wrap:anywhere]">{openSection.name}</h2>
                     <button
                       onClick={() => setOpenSectionId(null)}
                       className="mb-4 text-sm text-white/60 hover:text-white flex items-center gap-1.5"
@@ -716,9 +729,10 @@ function PreviewScenesPageInner() {
                         shotlist. 2026-09-11 — multi-video, see
                         ReferenceVideo's own doc comment on the backend. */}
                     <PublicReferenceVideoBlock videos={openSection.reference_videos} />
-                    <div className="mb-4 flex flex-wrap items-start gap-3">
-                    <div className="max-w-xs">
+                    <div className="mb-4 flex flex-wrap items-center gap-3">
+                    <div data-guest-order-toggle>
                       <SegmentedControl
+                  fit
                         value={shotOrderMode ? "shots" : "scenes"}
                         onChange={(v) => setShotOrderMode(v === "shots")}
                         options={[
@@ -727,8 +741,9 @@ function PreviewScenesPageInner() {
                         ]}
                       />
                     </div>
-                    <div data-guest-view-toggle className="max-w-[220px]">
+                    <div data-guest-view-toggle>
                 <SegmentedControl
+                  fit
                   value={guestView}
                   onChange={(v) => chooseGuestView(v)}
                   options={[

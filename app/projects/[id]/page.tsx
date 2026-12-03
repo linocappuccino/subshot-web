@@ -2241,25 +2241,24 @@ export default function ProjectDetailPage({ params }: { params: Promise<{ id: st
             Shot-Planungsansicht darunter (siehe die Filterung von
             `sections` weiter unten). */}
         {openSectionId === null ? (
-          <div className="grid grid-cols-[repeat(auto-fill,minmax(220px,1fr))] gap-4">
+          // 2026-12-03, Lino: all shot-list tiles the same height (auto-rows-fr), the image area is always there
+          <div data-overview-grid className="grid grid-cols-[repeat(auto-fill,minmax(220px,1fr))] auto-rows-fr gap-4">
             {sections.map((section) => {
               // 2026-09-11 — manual override (see uploadSectionThumbnail
               // above) wins over the auto-derived "first scene's own
               // image_url" fallback.
               const thumbnailUrl = section.thumbnail_url ?? firstThumbnailFor(section.id);
               return (
-                <div key={section.id} className="relative">
+                <div key={section.id} className="relative h-full">
                   <button
                     onClick={() => setOpenSectionId(section.id)}
-                    className="w-full text-left p-4 rounded-2xl bg-white/[0.04] border border-white/10 hover:bg-white/[0.07] hover:border-white/20 transition-colors"
+                    className="w-full h-full flex flex-col text-left p-4 rounded-2xl bg-white/[0.04] border border-white/10 hover:bg-white/[0.07] hover:border-white/20 transition-colors"
                   >
-                    {thumbnailUrl && (
-                      <div className="mb-3 rounded-xl overflow-hidden aspect-video bg-white/5">
-                        <AuthImage path={thumbnailUrl} alt="" className="w-full h-full object-cover" />
-                      </div>
-                    )}
+                    <div className="mb-3 rounded-xl overflow-hidden aspect-video bg-white/5 shrink-0 w-full">
+                      {thumbnailUrl && <AuthImage path={thumbnailUrl} alt="" className="w-full h-full object-cover" />}
+                    </div>
                     <div className="font-semibold leading-snug break-words [overflow-wrap:anywhere] pr-6">{section.name}</div>
-                    <ShotlistProgress scenes={scenesIn(section.id)} />
+                    <div className="mt-auto w-full"><ShotlistProgress scenes={scenesIn(section.id)} /></div>
                   </button>
                   {/* 2026-09-07 fix, Lino: "man muss hier auch ganze
                       shotlisten löschen können (in der Übersicht)" —
@@ -2348,14 +2347,14 @@ export default function ProjectDetailPage({ params }: { params: Promise<{ id: st
                 Kachel, öffnet dieselbe Shot-Planungsansicht unten (siehe
                 openSectionId === "__unsectioned__" weiter unten). */}
             {unsectioned.length > 0 && (
-              <div className="relative">
+              <div className="relative h-full">
                 <button
                   onClick={() => setOpenSectionId("__unsectioned__")}
-                  className="w-full text-left p-4 rounded-2xl bg-white/[0.04] border border-white/10 hover:bg-white/[0.07] hover:border-white/20 transition-colors"
+                  className="w-full h-full flex flex-col text-left p-4 rounded-2xl bg-white/[0.04] border border-white/10 hover:bg-white/[0.07] hover:border-white/20 transition-colors"
                   title={t("scriptOverview.unsectionedHint")}
                 >
                   <div className="font-semibold leading-snug break-words [overflow-wrap:anywhere] pr-6">{t("scriptOverview.unsectionedTitle")}</div>
-                  <ShotlistProgress scenes={unsectioned} />
+                  <div className="mt-auto w-full"><ShotlistProgress scenes={unsectioned} /></div>
                 </button>
                 {/* 2026-09-07, Lino: "ich kann 'ohne abschnitte' nicht
                     löschen, das muss man auch löschen können!" — see
@@ -2455,8 +2454,9 @@ export default function ProjectDetailPage({ params }: { params: Promise<{ id: st
                 drives the display. */}
             {openSectionId !== "__unsectioned__" && (
               <div className="mb-4 flex flex-wrap items-center gap-2">
-                <div className="w-full max-w-xs">
+                <div data-order-toggle>
                   <SegmentedControl
+                    fit
                     value={shotOrderMode ? "shots" : "scenes"}
                     onChange={(v) => setShotOrderMode(v === "shots")}
                     options={[
