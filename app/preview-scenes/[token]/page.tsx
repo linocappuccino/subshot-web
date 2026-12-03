@@ -610,7 +610,9 @@ function PreviewScenesPageInner() {
         // than ~800px (i.e. exactly the "kleine Bildschirme" this feature
         // targets) the reserve was smaller than the sidebar's real on-screen
         // width, so content was still partly covered. Cap now matches.
-        style={contentSidebarReserve ? ({ "--sidebar-reserve": `min(${contentSidebarReserve}px, 92vw)` } as React.CSSProperties) : undefined}
+        // 2026-12-03, Lino: the table touched the collapsed sidebar and its «<» tab — + 36 px = the tab poking 12 px
+        // out of the sidebar's edge + 24 px air
+        style={contentSidebarReserve ? ({ "--sidebar-reserve": `calc(min(${contentSidebarReserve}px, 92vw) + 36px)` } as React.CSSProperties) : undefined}
       >
         <a href="https://subshot.ch" className="inline-flex items-baseline gap-1.5 mb-1 hover:opacity-80 transition-opacity">
           {data?.team_logo_url ? (
