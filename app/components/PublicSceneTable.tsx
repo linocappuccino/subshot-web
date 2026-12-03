@@ -151,9 +151,9 @@ export function PublicSceneTable({
                     <span className="text-white/25">—</span>
                   )}
                 </td>
-                <td className="px-2 xl:px-3 py-2.5 text-white/70 max-w-[180px] break-words">{scene.location_address || <span className="text-white/25">—</span>}</td>
-                <td className="px-2 xl:px-3 py-2.5 text-white/70 whitespace-pre-wrap break-words max-w-[360px]">{scene.description || <span className="text-white/25">—</span>}</td>
-                <td className="px-2 xl:px-3 py-2.5 max-w-[420px] break-words">
+                <td className="px-2 xl:px-3 py-2.5 text-white/70 max-w-[180px] break-words [overflow-wrap:anywhere]">{scene.location_address || <span className="text-white/25">—</span>}</td>
+                <td className="px-2 xl:px-3 py-2.5 text-white/70 whitespace-pre-wrap break-words [overflow-wrap:anywhere] max-w-[360px]">{scene.description || <span className="text-white/25">—</span>}</td>
+                <td className="px-2 xl:px-3 py-2.5 max-w-[420px] break-words [overflow-wrap:anywhere]">
                   {scene.dialogue && <div className="italic text-white/50 mb-1">„{scene.dialogue}“</div>}
                   {dialogues.length > 0 ? (
                     <ul className="space-y-1">
