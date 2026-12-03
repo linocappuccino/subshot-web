@@ -36,6 +36,8 @@ import { SortableSceneCard } from "@/app/components/SortableSceneCard";
 import { SceneCard } from "@/app/components/SceneCard";
 import { SceneEditModal } from "@/app/components/SceneEditModal";
 import { SceneTable } from "@/app/components/SceneTable";
+import { CardsNowLine, LiveCardFrame, useMinuteNow } from "@/app/components/LiveSceneMarkers";
+import { liveTableState } from "@/lib/liveTable";
 import { ProjectInfoBox } from "@/app/components/ProjectInfoBox";
 import { ProjectInfoTile } from "@/app/components/ProjectInfoTile";
 import { TeamPanel } from "@/app/components/TeamPanel";
@@ -3250,6 +3252,9 @@ function SectionBlock({
     abgelehnt: t("postproductionStatus.abgelehnt"),
   };
   const doneCount = scenes.filter((s) => s.completed).length;
+  // 2026-12-03, Lino: the shooting-day live marker of the list also on the cards (app/components/LiveSceneMarkers.tsx)
+  const liveNow = useMinuteNow();
+  const live = liveTableState(scenes, liveNow);
 
   // Section-level sortable (2026-07-21) — id is a stable placeholder when
   // there's no real section (the "Ohne Abschnitt" bucket), `disabled` makes
@@ -3279,9 +3284,10 @@ function SectionBlock({
           Seitenrand angezeigt" — widen the container, not the cards). */}
       <div className="-mx-4 px-4 overflow-visible">
       <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 items-start">
-        {scenes.map((scene) => (
+        {scenes.map((scene) => [
+          live.lineBeforeId === scene.id ? <CardsNowLine key={`${scene.id}-now`} now={liveNow} inMin={live.nextInMin} /> : null,
+          <LiveCardFrame key={scene.id} live={live.activeId === scene.id} leftMin={live.leftMin}>
           <SortableSceneCard
-            key={scene.id}
             scene={scene}
             displayNumber={sceneNumberById.get(scene.id)}
             shots={shotsFor(scene.id)}
@@ -3297,7 +3303,8 @@ function SectionBlock({
             highlightedAnnotationId={highlightedAnnotationId}
             onAnnotationClick={onAnnotationClick}
           />
-        ))}
+          </LiveCardFrame>,
+        ])}
       </div>
       </div>
       <SectionDropZone sectionId={section?.id ?? null} insertionIndicator={insertionIndicator} />

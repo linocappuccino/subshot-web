@@ -8,6 +8,8 @@ import { ApiError } from "@/lib/api";
 import { setPreviewLanguage, useLanguage } from "@/lib/i18n";
 import type { Annotation, Scene, ScenesPreviewData, Shot } from "@/lib/types";
 import { PublicSceneCard } from "@/app/components/PublicSceneCard";
+import { CardsNowLine, LiveCardFrame, useMinuteNow } from "@/app/components/LiveSceneMarkers";
+import { liveTableState } from "@/lib/liveTable";
 import { PublicSceneMedia } from "@/app/components/PublicSceneMedia";
 import { PublicSectionComments } from "@/app/components/PublicSectionComments";
 import { PublicMapThumb } from "@/app/components/PublicMapThumb";
@@ -45,6 +47,22 @@ type PendingSelection = { sceneId: string; field: string; text: string; x: numbe
 const HIGHLIGHT_SIDEBAR_WIDTH = 340;
 const SECTION_SIDEBAR_WIDTH = 380;
 const COLLAPSED_SIDEBAR_WIDTH = 48;
+
+/** 2026-12-03 — the guest card grid with the shooting-day live marker (same as the list, lib/liveTable.ts) */
+function GuestCardsGrid({ scenes, render }: { scenes: Scene[]; render: (scene: Scene) => React.ReactNode }) {
+  const now = useMinuteNow();
+  const live = liveTableState(scenes, now);
+  return (
+    <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 items-start">
+      {scenes.map((scene) => [
+        live.lineBeforeId === scene.id ? <CardsNowLine key={`${scene.id}-now`} now={now} inMin={live.nextInMin} /> : null,
+        <LiveCardFrame key={scene.id} live={live.activeId === scene.id} leftMin={live.leftMin}>
+          {render(scene)}
+        </LiveCardFrame>,
+      ])}
+    </div>
+  );
+}
 
 function PreviewScenesPageInner() {
   const { t } = useLanguage();
@@ -519,9 +537,7 @@ function PreviewScenesPageInner() {
         />
       );
     }
-    return (
-      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 items-start">
-        {scenes.map((scene) => (
+    return <GuestCardsGrid scenes={scenes} render={(scene) => (
           <PublicSceneCard
             key={scene.id}
             scene={scene}
@@ -542,9 +558,7 @@ function PreviewScenesPageInner() {
               })
             }
           />
-        ))}
-      </div>
-    );
+        )} />;
   }
 
   if (needsPassword) {
