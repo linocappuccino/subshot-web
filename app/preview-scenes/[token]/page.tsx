@@ -472,6 +472,39 @@ function PreviewScenesPageInner() {
   // defaults to the old behavior (no open section to show them in any other
   // way) but the open-section render below passes its own override that
   // just pulses the entry in place instead.
+  // 2026-12-03, Lino: guests tick dialogue lines off and set Tick off / Cancel — same rule as the team's list
+  // (Tick off toggles completed + clears Cancel; Cancel sets not_shot and completed together). Shown at once,
+  // saved through the guest-only /share/… routes, rolled back with a note if the server refuses.
+  function patchSceneLocal(sceneId: string, fn: (s: Scene) => Scene) {
+    setData((prev) => (prev ? { ...prev, scenes: prev.scenes.map((s) => (s.id === sceneId ? fn(s) : s)) } : prev));
+  }
+  async function guestStatus(scene: Scene, body: { completed?: boolean; not_shot?: boolean }) {
+    const before = scene;
+    patchSceneLocal(scene.id, (s) =>
+      body.not_shot !== undefined ? { ...s, not_shot: body.not_shot, completed: body.not_shot } : { ...s, completed: !!body.completed, not_shot: false }
+    );
+    try {
+      const updated = await publicScenesPreviewApi.setSceneStatus(token, unlockToken, scene.id, body);
+      patchSceneLocal(scene.id, (s) => ({ ...s, completed: updated.completed, not_shot: updated.not_shot }));
+    } catch (e) {
+      patchSceneLocal(scene.id, () => before);
+      setToast(e instanceof ApiError ? e.message : t("sceneTable.toggleFailed"));
+    }
+  }
+  const guestToggleCompleted = (scene: Scene) => guestStatus(scene, { completed: !scene.completed || !!scene.not_shot });
+  const guestToggleNotShot = (scene: Scene) => guestStatus(scene, { not_shot: !scene.not_shot });
+  async function guestToggleDialogue(scene: Scene, dialogueId: string, done: boolean) {
+    const setDone = (v: boolean) =>
+      patchSceneLocal(scene.id, (s) => ({ ...s, dialogues: s.dialogues.map((d) => (d.id === dialogueId ? { ...d, done: v } : d)) }));
+    setDone(!done);
+    try {
+      await publicScenesPreviewApi.setDialogueDone(token, unlockToken, dialogueId, !done);
+    } catch (e) {
+      setDone(done);
+      setToast(e instanceof ApiError ? e.message : t("sceneTable.toggleFailed"));
+    }
+  }
+
   function renderScenes(scenes: typeof unsectioned, onMark?: (ann: Annotation) => void) {
     if (guestView === "list") {
       return (
@@ -480,6 +513,9 @@ function PreviewScenesPageInner() {
           displayNumber={(scene) => sceneNumberIn(scene.section_id).get(scene.id)}
           shotsFor={(id) => shotsByScene.get(id) ?? []}
           memberById={memberById}
+          onToggleCompleted={guestToggleCompleted}
+          onToggleNotShot={guestToggleNotShot}
+          onToggleDialogue={guestToggleDialogue}
         />
       );
     }
@@ -495,6 +531,9 @@ function PreviewScenesPageInner() {
             memberById={memberById}
             token={token}
             unlockToken={unlockToken}
+            onToggleCompleted={guestToggleCompleted}
+            onToggleNotShot={guestToggleNotShot}
+            onToggleDialogue={guestToggleDialogue}
             onMarkClick={
               onMark ??
               ((ann) => {

@@ -23,17 +23,19 @@ function useMinuteNow(): number {
   return now;
 }
 
-function Circle({ on, kind, label }: { on: boolean; kind: "cancel" | "tick"; label: string }) {
+// 2026-12-03, Lino: guests set Tick off / Cancel themselves (only these + dialogue lines) — the circles are buttons
+// when the page passes onToggle, otherwise read-only as before
+function Circle({ on, kind, label, onToggle }: { on: boolean; kind: "cancel" | "tick"; label: string; onToggle?: () => void }) {
   const red = kind === "cancel";
   const full = red ? "#ef4444" : "#4caf6d";
   const soft = red ? "rgba(239,68,68,0.55)" : "rgba(76,175,109,0.6)";
   const stroke = on ? "white" : red ? "rgba(239,68,68,0.9)" : "rgba(76,175,109,0.95)";
-  return (
+  const dot = (
     <span
       data-guest-status={kind}
       data-on={on ? "1" : "0"}
-      title={label}
-      aria-label={label}
+      title={onToggle ? undefined : label}
+      aria-label={onToggle ? undefined : label}
       className="inline-flex w-5 h-5 rounded-full border-[1.5px] items-center justify-center"
       style={{ borderColor: on ? full : soft, backgroundColor: on ? full : "transparent" }}
     >
@@ -42,6 +44,12 @@ function Circle({ on, kind, label }: { on: boolean; kind: "cancel" | "tick"; lab
       </svg>
     </span>
   );
+  if (!onToggle) return dot;
+  return (
+    <button type="button" onClick={onToggle} title={label} aria-label={label} aria-pressed={on} className="inline-flex p-1.5 -m-1.5 rounded-full hover:bg-white/[0.06] transition-colors">
+      {dot}
+    </button>
+  );
 }
 
 export function PublicSceneTable({
@@ -49,11 +57,17 @@ export function PublicSceneTable({
   displayNumber,
   shotsFor,
   memberById,
+  onToggleCompleted,
+  onToggleNotShot,
+  onToggleDialogue,
 }: {
   scenes: Scene[];
   displayNumber: (scene: Scene) => number | undefined;
   shotsFor: (sceneId: string) => Shot[];
   memberById: Map<string, Member>;
+  onToggleCompleted?: (scene: Scene) => void;
+  onToggleNotShot?: (scene: Scene) => void;
+  onToggleDialogue?: (scene: Scene, dialogueId: string, done: boolean) => void;
 }) {
   const { t } = useLanguage();
   const now = useMinuteNow();
@@ -158,8 +172,29 @@ export function PublicSceneTable({
                   {dialogues.length > 0 ? (
                     <ul className="space-y-1">
                       {dialogues.map((d) => (
-                        <li key={d.id} className={`text-xs whitespace-pre-line ${d.done ? "line-through text-white/35" : "text-white/70"}`}>
-                          {d.text}
+                        <li key={d.id} className="flex items-start gap-1.5">
+                          {onToggleDialogue && (
+                            <button
+                              type="button"
+                              data-guest-dialogue={d.id}
+                              data-done={d.done ? "1" : "0"}
+                              onClick={() => onToggleDialogue(scene, d.id, d.done)}
+                              aria-pressed={d.done}
+                              className="shrink-0 mt-0.5 p-1 -m-1 rounded-full hover:bg-white/[0.06]"
+                            >
+                              <span
+                                className="w-3.5 h-3.5 rounded-full border-[1.5px] flex items-center justify-center"
+                                style={{ borderColor: d.done ? "#4caf6d" : "rgba(255,255,255,0.3)", backgroundColor: d.done ? "#4caf6d" : "transparent" }}
+                              >
+                                {d.done && (
+                                  <svg width="8" height="8" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round">
+                                    <path d="M20 6 9 17l-5-5" />
+                                  </svg>
+                                )}
+                              </span>
+                            </button>
+                          )}
+                          <span className={`text-xs whitespace-pre-line ${d.done ? "line-through text-white/35" : "text-white/70"}`}>{d.text}</span>
                         </li>
                       ))}
                     </ul>
@@ -170,10 +205,10 @@ export function PublicSceneTable({
                 <td className="px-2 xl:px-3 py-2.5 text-white/70 text-xs">{names.length ? names.join(", ") : <span className="text-white/25">—</span>}</td>
                 <td className="px-2 py-2.5 text-center text-white/60">{scene.is_intermediate_step ? "—" : shotsFor(scene.id).length}</td>
                 <td className="px-2 py-2.5 text-center">
-                  <Circle on={!!scene.not_shot} kind="cancel" label={t("sceneTable.cancelHint")} />
+                  <Circle on={!!scene.not_shot} kind="cancel" label={t("sceneTable.cancelHint")} onToggle={onToggleNotShot && !scene.is_project_info ? () => onToggleNotShot(scene) : undefined} />
                 </td>
                 <td className="px-2 py-2.5 text-center">
-                  <Circle on={!!scene.completed} kind="tick" label={t("sceneTable.tickOffHint")} />
+                  <Circle on={!!scene.completed} kind="tick" label={t("sceneTable.tickOffHint")} onToggle={onToggleCompleted && !scene.is_project_info ? () => onToggleCompleted(scene) : undefined} />
                 </td>
               </tr>,
             ];

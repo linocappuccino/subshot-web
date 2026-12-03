@@ -256,6 +256,7 @@ function SceneRow({
     <tr
       ref={setNodeRef}
       style={{ opacity: isDragging ? 0.4 : 1 }}
+      data-scene-row={scene.id}
       className={`relative border-t border-white/6 transition-colors hover:bg-white/[0.05] align-top ${scene.not_shot ? "bg-red-500/[0.16]" : scene.completed ? "bg-emerald-500/[0.18]" : live != null ? "bg-blue-500/[0.16] shadow-[inset_3px_0_0_0_#3b82f6]" : ""} ${
         insertionEdge === "top" ? "shadow-[inset_0_2px_0_0_#3b82f6]" : insertionEdge === "bottom" ? "shadow-[inset_0_-2px_0_0_#3b82f6]" : ""
       }`}

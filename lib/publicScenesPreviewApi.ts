@@ -1,4 +1,4 @@
-import type { ScenesPreviewData, Annotation, SceneCommentSendResult } from "./types";
+import type { ScenesPreviewData, Annotation, SceneCommentSendResult, Scene, SceneDialogue } from "./types";
 import { ApiError } from "./api";
 
 // 2026-07-21 (#268) — the public no-login "Szenenpreview" (storyboard)
@@ -177,4 +177,22 @@ export const publicScenesPreviewApi = {
     if (!res.ok) throw new ApiError(res.status, res.statusText);
     return URL.createObjectURL(await res.blob());
   },
+
+  // 2026-12-03, Lino: guests tick off dialogue lines and set Tick off / Cancel — only these status fields
+  setSceneStatus: (token: string, unlockToken: string | null, sceneId: string, body: { completed?: boolean; not_shot?: boolean }) =>
+    handle<Scene>(
+      fetch(`${BASE_URL}/share/${token}/scenes/${sceneId}/status`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", ...unlockHeaders(unlockToken) },
+        body: JSON.stringify(body),
+      })
+    ),
+  setDialogueDone: (token: string, unlockToken: string | null, dialogueId: string, done: boolean) =>
+    handle<SceneDialogue>(
+      fetch(`${BASE_URL}/share/${token}/dialogues/${dialogueId}/done`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", ...unlockHeaders(unlockToken) },
+        body: JSON.stringify({ done }),
+      })
+    ),
 };

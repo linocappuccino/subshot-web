@@ -28,7 +28,7 @@ import { SortableContext, rectSortingStrategy, verticalListSortingStrategy, useS
 import { CSS as DndCSS } from "@dnd-kit/utilities";
 import { useApi } from "@/lib/useApi";
 import { useLanguage } from "@/lib/i18n";
-import { ApiError } from "@/lib/api";
+import { ApiError, invalidateGetCache } from "@/lib/api";
 import { setNavCache, takeNavCache } from "@/lib/navCache";
 import { setUrlParams } from "@/lib/urlState";
 import type { Annotation, Member, PostproductionStatus, ProjectDetail, Scene, Section, Shot, Video } from "@/lib/types";
@@ -50,6 +50,7 @@ import { Modal } from "@/app/components/ui/Modal";
 import { AppShell } from "@/app/components/AppShell";
 import { AuthImage } from "@/app/components/AuthImage";
 import { SegmentedControl } from "@/app/components/ui/SegmentedControl";
+import { subscribeToChanges } from "@/lib/realtime";
 import { Button, IconButton } from "@/app/components/ui/Button";
 import { ConfirmDialog } from "@/app/components/ui/ConfirmDialog";
 import { useToast } from "@/app/components/ui/Toast";
@@ -997,6 +998,26 @@ export default function ProjectDetailPage({ params }: { params: Promise<{ id: st
       api.listAnnotations(id).then(setAnnotations).catch(() => {});
     }, 12000);
     return () => clearInterval(interval);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [id]);
+
+  // 2026-12-03, Lino: a guest's Tick off / Cancel / dialogue tick (shot-list link) must show here at once — the
+  // API pings the project channel after every shot-list change (_ping_shotlist), the same one the guest page
+  // listens to; refetch quietly on it (debounced, the 12 s poll above stays as the fallback)
+  useEffect(() => {
+    let timer: number | undefined;
+    const unsub = subscribeToChanges("project", id, () => {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => {
+        // past the 4 s GET cache (lib/api.ts) — two changes in a row must both arrive
+        invalidateGetCache(`projects/${id}`);
+        api.projectDetail(id).then(setData).catch(() => {});
+      }, 300);
+    });
+    return () => {
+      window.clearTimeout(timer);
+      unsub();
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
 

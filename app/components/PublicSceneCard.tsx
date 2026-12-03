@@ -102,6 +102,7 @@ function ShotRow({
  * completely separate mechanism from the comment box this dropped. */
 export function PublicSceneCard({
   scene, displayNumber, shots, annotations, memberById, token, unlockToken, onMarkClick,
+  onToggleCompleted, onToggleNotShot, onToggleDialogue,
 }: {
   scene: Scene;
   /** 2026-09-08, Lino: "die müssen genau die gleichen nummern haben wie in
@@ -118,6 +119,10 @@ export function PublicSceneCard({
   token: string;
   unlockToken: string | null;
   onMarkClick: (annotation: Annotation) => void;
+  /** 2026-12-03, Lino: guests tick dialogue lines off and set Tick off / Cancel (only these status fields) */
+  onToggleCompleted?: (scene: Scene) => void;
+  onToggleNotShot?: (scene: Scene) => void;
+  onToggleDialogue?: (scene: Scene, dialogueId: string, done: boolean) => void;
 }) {
   const { t } = useLanguage();
   const color = scene.priority ? PRIORITY_COLORS[scene.priority] : "#7a7a7a";
@@ -244,17 +249,23 @@ export function PublicSceneCard({
                     className={`flex items-start gap-1.5 rounded px-1.5 py-1 border-l-2 ${d.done ? "line-through text-white/40" : ""}`}
                     style={{ backgroundColor: `${lineColor}14`, borderLeftColor: `${lineColor}80` }}
                   >
-                    <span
+                    <button
+                      type="button"
+                      data-guest-dialogue={d.id}
+                      data-done={d.done ? "1" : "0"}
+                      disabled={!onToggleDialogue}
+                      aria-pressed={d.done}
+                      onClick={() => onToggleDialogue?.(scene, d.id, d.done)}
                       className={`w-3.5 h-3.5 mt-0.5 rounded-full border shrink-0 flex items-center justify-center ${
                         d.done ? "border-emerald-500 bg-emerald-500" : "border-white/40"
-                      }`}
+                      } ${onToggleDialogue ? "cursor-pointer hover:border-emerald-400" : "cursor-default"}`}
                     >
                       {d.done && (
                         <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
                           <path d="M20 6 9 17l-5-5" />
                         </svg>
                       )}
-                    </span>
+                    </button>
                     <span className="flex-1 min-w-0 whitespace-pre-line">{wrapHighlights(d.text, byField("dialogue"), onMarkClick)}</span>
                   </li>
                 );
@@ -275,6 +286,41 @@ export function PublicSceneCard({
               onMarkClick={onMarkClick}
             />
           ))}
+        </div>
+      )}
+
+      {(onToggleCompleted || onToggleNotShot) && !scene.is_project_info && (
+        <div className="flex items-center justify-end gap-2 mt-3" data-guest-card-status>
+          {onToggleNotShot && (
+            <button
+              type="button"
+              data-guest-card-cancel
+              aria-pressed={!!scene.not_shot}
+              title={t("sceneTable.cancelHint")}
+              onClick={() => onToggleNotShot(scene)}
+              className={`h-8 inline-flex items-center gap-1.5 rounded-full px-3 text-xs font-semibold border transition-colors ${
+                scene.not_shot ? "bg-red-500 border-red-500 text-white" : "border-red-500/50 text-red-300 hover:bg-red-500/10"
+              }`}
+            >
+              <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round"><path d="M18 6 6 18M6 6l12 12" /></svg>
+              {t("sceneTable.colCancel")}
+            </button>
+          )}
+          {onToggleCompleted && (
+            <button
+              type="button"
+              data-guest-card-tick
+              aria-pressed={!!scene.completed}
+              title={t("sceneTable.tickOffHint")}
+              onClick={() => onToggleCompleted(scene)}
+              className={`h-8 inline-flex items-center gap-1.5 rounded-full px-3 text-xs font-semibold border transition-colors ${
+                scene.completed && !scene.not_shot ? "bg-emerald-600 border-emerald-600 text-white" : "border-emerald-500/50 text-emerald-300 hover:bg-emerald-500/10"
+              }`}
+            >
+              <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6 9 17l-5-5" /></svg>
+              {t("sceneTable.colTickOff")}
+            </button>
+          )}
         </div>
       )}
 
