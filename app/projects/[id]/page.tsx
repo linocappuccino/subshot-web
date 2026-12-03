@@ -1959,7 +1959,9 @@ export default function ProjectDetailPage({ params }: { params: Promise<{ id: st
         // EdgeNavButtons tatsächlich brauchen) für spürbar mehr Breite auf
         // jeder Fensterbreite, nicht nur am Cap. Normale Kachel-/Ideen-
         // Ansicht bleibt unverändert bei max-w-6xl.
-        style={{ maxWidth: activeView === "scenes" && viewMode === "table" ? "min(2000px, calc(100vw - 160px))" : "72rem" }}
+        // 2026-12-03, Lino: on a phone the list got only ~170 px (100vw − 160 px for the edge arrows, which are hidden
+        // below sm anyway) — the 160 px margin now applies from sm up, a phone uses the full width
+        style={{ maxWidth: activeView === "scenes" && viewMode === "table" ? "var(--scenes-table-max)" : "72rem" }}
       >
         {/* 2026-10-12, Lino: Pipeline-Zeitleiste über jeder Pipeline-Seite — Häkchen, sobald alle
             Punkte eines Schritts entschieden sind, Klick wechselt die Seite */}

@@ -71,7 +71,7 @@ export function PublicSceneTable({
             <th className="px-2 xl:px-3 py-2.5">{t("sceneTable.colStart")}</th>
             <th className="px-2 xl:px-3 py-2.5">{t("sceneTable.colLocation")}</th>
             <th className="px-2 xl:px-3 py-2.5 min-w-[150px]">{t("sceneTable.colDescription")}</th>
-            <th className="px-2 xl:px-3 py-2.5 min-w-[190px]">{t("sceneTable.colDialogue")}</th>
+            <th className="px-2 xl:px-3 py-2.5 min-w-[180px]">{t("sceneTable.colDialogue")}</th>
             <th className="px-2 xl:px-3 py-2.5">{t("sceneTable.colAssignee")}</th>
             <th className="px-2 py-2.5 text-center">{t("sceneTable.colShots")}</th>
             <th className="px-2 py-2.5 text-center w-16 whitespace-nowrap">{t("sceneTable.colCancel")}</th>

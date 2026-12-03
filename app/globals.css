@@ -370,3 +370,8 @@ html {
 }
 [data-light-plot-editor] select:disabled { opacity: 0.6; }
 [data-light-plot-editor] select option { background-color: #232327; color: #fff; }
+
+/* 2026-12-03, Lino: the team shot list in list view — full width on a phone, from sm up leave room for the edge
+   arrows (EdgeNavButton, hidden below sm) — see projects/[id]/page.tsx */
+:root { --scenes-table-max: 100%; }
+@media (min-width: 640px) { :root { --scenes-table-max: min(2000px, calc(100vw - 160px)); } }

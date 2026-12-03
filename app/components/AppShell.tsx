@@ -214,7 +214,7 @@ function AppShellInner({ children, tint }: { children: React.ReactNode; tint?: s
               onClick={() => setStorageOpen(true)}
               title={t("nav.storageOverview")}
               data-storage-line
-              className="flex items-center justify-center gap-2.5 text-[11px] sm:text-xs text-white/40 hover:text-white/75 rounded-full px-2 sm:px-3 py-1.5 -my-1.5 hover:bg-white/[0.05] transition-colors whitespace-nowrap"
+              className="min-w-0 flex items-center justify-center gap-2.5 text-[11px] sm:text-xs text-white/40 hover:text-white/75 rounded-full px-2 sm:px-3 py-1.5 -my-1.5 hover:bg-white/[0.05] transition-colors whitespace-nowrap"
             >
               <div className="hidden sm:block w-[180px] h-1.5 rounded-full bg-white/[0.06] overflow-hidden shrink-0">
                 <div
@@ -222,7 +222,9 @@ function AppShellInner({ children, tint }: { children: React.ReactNode; tint?: s
                   style={{ width: `${Math.min(100, (storageUsage.used_bytes / storageUsage.tier_bytes) * 100)}%` }}
                 />
               </div>
-              <span>
+              {/* 2026-12-03, Lino: on a phone the header was wider than the screen (avatar cut off) — the storage
+                  line may shrink and cut, the right-hand links keep their place */}
+              <span className="truncate">
                 {t("nav.storageUsage", {
                   used: (storageUsage.used_bytes / 1024 / 1024 / 1024).toFixed(1),
                   tier: storageUsage.tier_gb,
@@ -230,7 +232,7 @@ function AppShellInner({ children, tint }: { children: React.ReactNode; tint?: s
               </span>
             </button>
           )}
-          <div className="flex items-center gap-4 justify-self-end">
+          <div className="flex items-center gap-3 sm:gap-4 justify-self-end shrink-0">
             {/* 2026-09-18, Lino: "Feedback und Devlog brauchen wir nicht mehr" —
                 Nav-Links entfernt, Routen (/devlog, /feedback) + Backend absichtlich
                 unangetastet gelassen (gleiches Muster wie SUBLIs devlog-Nav-Entfernung,
@@ -265,7 +267,7 @@ function AppShellInner({ children, tint }: { children: React.ReactNode; tint?: s
                   <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" />
                   <path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" />
                 </svg>
-                {t("nav.team")}
+                <span className="hidden sm:inline">{t("nav.team")}</span>
               </Link>
             )}
             <NotificationBell />
