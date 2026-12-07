@@ -5424,7 +5424,10 @@ export function IdeaBoard({
           ref={toolsRef}
           // 2026-11-24 (Lino, iPhone: «der Canvas ist für Mobile noch gar nicht optimiert»): on a phone the tools are one
           // row at the bottom that you swipe sideways (undo / redo first), not a column that runs off the screen
-          className="absolute z-30 left-3 top-1/2 -translate-y-1/2 flex flex-col gap-1 p-1.5 rounded-2xl bg-[#1c1c1e]/95 border border-white/10 shadow-xl backdrop-blur max-sm:transform-none max-sm:translate-none max-sm:top-auto max-sm:left-2 max-sm:right-2 max-sm:bottom-[max(8px,env(safe-area-inset-bottom))] max-sm:flex-row max-sm:gap-0.5 max-sm:p-1 max-sm:overflow-x-auto max-sm:overscroll-contain max-sm:[scrollbar-width:none] max-sm:[&::-webkit-scrollbar]:hidden max-sm:snap-x max-sm:snap-mandatory max-sm:scroll-px-1 sm:[@media(max-height:640px)]:grid sm:[@media(max-height:640px)]:grid-cols-2"
+          // 2026-12-07 (Lino, iPhone: Link einfügen ging nicht): no backdrop-blur on phones — it makes this row the containing
+          // block of its position:fixed popovers (link field, pen colors), which overflow-x-auto then clips; z-40 keeps the
+          // zoom bar (z-30) from covering «Einfügen»
+          className="absolute z-30 left-3 top-1/2 -translate-y-1/2 flex flex-col gap-1 p-1.5 rounded-2xl bg-[#1c1c1e]/95 border border-white/10 shadow-xl backdrop-blur max-sm:backdrop-blur-none max-sm:bg-[#1c1c1e] max-sm:z-40 max-sm:transform-none max-sm:translate-none max-sm:top-auto max-sm:left-2 max-sm:right-2 max-sm:bottom-[max(8px,env(safe-area-inset-bottom))] max-sm:flex-row max-sm:gap-0.5 max-sm:p-1 max-sm:overflow-x-auto max-sm:overscroll-contain max-sm:[scrollbar-width:none] max-sm:[&::-webkit-scrollbar]:hidden max-sm:snap-x max-sm:snap-mandatory max-sm:scroll-px-1 sm:[@media(max-height:640px)]:grid sm:[@media(max-height:640px)]:grid-cols-2"
         >
           <ToolButton active={tool === "select"} title={t("ideaBoard.toolSelect")} onPress={() => setTool("select")}>
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M5 3l14 8-6 2-2 6z" /></svg>
