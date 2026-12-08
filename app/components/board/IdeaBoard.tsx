@@ -927,6 +927,11 @@ export function IdeaBoard({
   function renameScene(id: string, name: string) {
     commit((d) => ({ ...d, views: (d.views ?? []).map((s) => (s.id === id ? { ...s, name: cutText(name, 80) } : s)) }));
   }
+  function reorderScenes(ids: string[]) {
+    // by id on the current list: a scene someone added or deleted meanwhile is neither lost nor brought back
+    const at = new Map(ids.map((id, i) => [id, i]));
+    commit((d) => ({ ...d, views: [...(d.views ?? [])].sort((a, b) => (at.get(a.id) ?? ids.length) - (at.get(b.id) ?? ids.length)) }));
+  }
   function deleteScene(id: string) {
     commit((d) => ({ ...d, views: (d.views ?? []).filter((s) => s.id !== id) }));
     if (activeScene === id) setActiveScene(null);
@@ -5812,6 +5817,7 @@ export function IdeaBoard({
         onCapture={captureScene}
         onRename={renameScene}
         onDelete={deleteScene}
+        onReorder={reorderScenes}
         onGo={goToScene}
       />
       <div data-board-ui data-board-zoom className={`absolute z-30 right-3 bottom-3 flex items-center gap-0.5 p-1 rounded-xl bg-[#1c1c1e]/95 border border-white/10 shadow-xl backdrop-blur text-white/80 max-sm:right-2 ${editable ? "max-sm:bottom-[calc(max(8px,env(safe-area-inset-bottom))_+_58px)]" : ""}`}>

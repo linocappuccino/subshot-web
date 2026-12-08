@@ -23,6 +23,7 @@ import {
   type BoardView,
 } from "@/lib/board";
 import { strokePath } from "./BoardElementView";
+import { useSceneReorder } from "./useSceneReorder";
 
 const THUMB_H = 56;
 
@@ -135,6 +136,7 @@ export function BoardScenesBar({
   onCapture,
   onRename,
   onDelete,
+  onReorder,
   onGo,
 }: {
   views: BoardView[];
@@ -144,6 +146,7 @@ export function BoardScenesBar({
   onCapture: (name: string) => void;
   onRename: (id: string, name: string) => void;
   onDelete: (id: string) => void;
+  onReorder: (ids: string[]) => void;
   onGo: (view: BoardView) => void;
 }) {
   const { t } = useLanguage();
@@ -183,6 +186,7 @@ export function BoardScenesBar({
     if (s.firstElementChild) ro.observe(s.firstElementChild);
     return () => ro.disconnect();
   }, [views.length]);
+  const reorder = useSceneReorder({ ids: views.map((v) => v.id), enabled: editable && !phone && !renaming, holdMs: 300, attr: "data-scene-id", rowRef: stripRef, onReorder });
   // (the delete × used to stick out 6 px past the last scene → the strip always overflowed and showed a scrollbar)
   // the active scene stays in sight
   useEffect(() => {
@@ -243,6 +247,7 @@ export function BoardScenesBar({
           onCapture={onCapture}
           onRename={onRename}
           onAskDelete={askDelete}
+          onReorder={onReorder}
           onGo={onGo}
         />
         {deleteDialog}
@@ -299,6 +304,7 @@ export function BoardScenesBar({
           <div
             ref={stripRef}
             data-scenes-strip
+            {...reorder.rowProps}
             onScroll={measure}
             onWheel={(e) => {
               // a plain mouse wheel (vertical) scrolls the strip sideways; the board ignores wheels over its UI
@@ -308,9 +314,15 @@ export function BoardScenesBar({
             className="flex items-end gap-1.5 overflow-x-auto overscroll-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
           >
             {views.map((v) => (
-              <div key={v.id} data-scene-id={v.id} className="group/scene relative shrink-0">
+              <div
+                key={v.id}
+                data-scene-id={v.id}
+                style={{ order: reorder.orderOf(v.id) }}
+                className={`group/scene relative shrink-0 select-none [-webkit-touch-callout:none] ${reorder.draggingId === v.id ? "z-10 rounded-lg outline-2 -outline-offset-2 outline-blue-500 bg-[#3a3a3c] [&_*]:!cursor-grabbing" : ""}`}
+                onContextMenu={(e) => editable && e.preventDefault()}
+              >
                 <button
-                  title={t("ideaBoard.scenes.go")}
+                  title={editable ? t("ideaBoard.scenes.goOrDrag") : t("ideaBoard.scenes.go")}
                   onClick={() => onGo(v)}
                   className={`block rounded-lg p-0.5 text-left transition-colors ${activeId === v.id ? "bg-blue-600/80" : "hover:bg-white/10"}`}
                 >
@@ -341,6 +353,7 @@ export function BoardScenesBar({
                 )}
                 {editable && (
                   <button
+                    data-no-reorder
                     title={t("ideaBoard.scenes.delete")}
                     onClick={() => askDelete(v)}
                     className="absolute top-1 right-1 w-5 h-5 rounded-full bg-black/80 border border-white/20 text-white text-xs leading-none opacity-0 group-hover/scene:opacity-100 [@media(hover:none)]:opacity-70 hover:bg-red-600 transition-opacity"
@@ -378,7 +391,7 @@ export function BoardScenesBar({
 
 /** 2026-11-29 (Lino, iPhone: «das muss viel simpler und schneller gehen») — the scenes on a phone: ONE row of big
  * name pills right above the tool row, swipe sideways. «+» saves the current view at once («Szene n», no question),
- * a tap on a pill flies there, a long press (500 ms) opens Umbenennen / Löschen. Same rights as the strip: viewers
+ * a tap on a pill flies there, a long press (500 ms) opens Umbenennen / Löschen, pulling on from there moves the scene. Same rights as the strip: viewers
  * who can't edit (clients, share links) only fly — no «+», no long-press menu. */
 function PhoneScenes({
   views,
@@ -387,6 +400,7 @@ function PhoneScenes({
   onCapture,
   onRename,
   onAskDelete,
+  onReorder,
   onGo,
 }: {
   views: BoardView[];
@@ -395,6 +409,7 @@ function PhoneScenes({
   onCapture: (name: string) => void;
   onRename: (id: string, name: string) => void;
   onAskDelete: (v: BoardView) => void;
+  onReorder: (ids: string[]) => void;
   onGo: (view: BoardView) => void;
 }) {
   const { t } = useLanguage();
@@ -402,7 +417,21 @@ function PhoneScenes({
   const [menu, setMenu] = useState<{ v: BoardView; left: number } | null>(null);
   const [renaming, setRenaming] = useState<{ id: string; name: string } | null>(null);
   const nameRef = useRef<HTMLInputElement>(null);
-  const press = useRef<{ timer: ReturnType<typeof setTimeout> | null; fired: boolean; x: number; y: number }>({ timer: null, fired: false, x: 0, y: 0 });
+  // hold = menu; keep holding and pull = move the scene (2026-12-08)
+  const reorder = useSceneReorder({
+    ids: views.map((v) => v.id),
+    enabled: editable && !renaming,
+    holdMs: 500,
+    attr: "data-scene-pill",
+    rowRef,
+    onReorder,
+    onHold: (id, item) => {
+      const v = views.find((x) => x.id === id);
+      const row = rowRef.current;
+      if (v) setMenu({ v, left: Math.max(0, Math.min(item.offsetLeft - (row?.scrollLeft ?? 0), (row?.clientWidth ?? 300) - 176)) });
+    },
+    onLift: () => setMenu(null),
+  });
 
   // the active scene is scrolled into view
   useEffect(() => {
@@ -420,10 +449,6 @@ function PhoneScenes({
 
   if (!views.length && !editable) return null;
 
-  const cancelPress = () => {
-    if (press.current.timer) clearTimeout(press.current.timer);
-    press.current.timer = null;
-  };
   const saveRename = () => {
     if (renaming) onRename(renaming.id, renaming.name.trim() || t("ideaBoard.scenes.default"));
     setRenaming(null);
@@ -479,14 +504,14 @@ function PhoneScenes({
           </button>
         </form>
       )}
-      <div ref={rowRef} data-scenes-row className="relative flex items-center gap-2 overflow-x-auto overscroll-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+      <div ref={rowRef} data-scenes-row {...reorder.rowProps} className="relative flex items-center gap-2 overflow-x-auto overscroll-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {editable && (
           <button
             data-scenes-add
             // stays at the left edge while the pills scroll underneath
             aria-label={t("ideaBoard.scenes.captureHint")}
             onClick={() => onCapture(`${t("ideaBoard.scenes.default")} ${views.length + 1}`)}
-            className="sticky left-0 z-10 shrink-0 w-11 h-11 rounded-full bg-[#1c1c1e] border border-white/15 shadow-xl text-white/90 flex items-center justify-center active:bg-[#3a3a3c]"
+            className="sticky left-0 z-10 -order-1 shrink-0 w-11 h-11 rounded-full bg-[#1c1c1e] border border-white/15 shadow-xl text-white/90 flex items-center justify-center active:bg-[#3a3a3c]"
           >
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
               <path d="M12 5v14M5 12h14" />
@@ -497,33 +522,10 @@ function PhoneScenes({
           <button
             key={v.id}
             data-scene-pill={v.id}
-            onPointerDown={(e) => {
-              if (!editable) return;
-              press.current = { timer: null, fired: false, x: e.clientX, y: e.clientY };
-              const row = rowRef.current;
-              const left = Math.max(0, Math.min(e.currentTarget.offsetLeft - (row?.scrollLeft ?? 0), (row?.clientWidth ?? 300) - 176));
-              press.current.timer = setTimeout(() => {
-                press.current.fired = true;
-                press.current.timer = null;
-                setMenu({ v, left });
-              }, 500);
-            }}
-            onPointerMove={(e) => {
-              // a swipe of the row is not a long press
-              if (press.current.timer && Math.hypot(e.clientX - press.current.x, e.clientY - press.current.y) > 8) cancelPress();
-            }}
-            onPointerUp={cancelPress}
-            onPointerCancel={cancelPress}
-            onPointerLeave={cancelPress}
             onContextMenu={(e) => e.preventDefault()}
-            onClick={() => {
-              if (press.current.fired) {
-                press.current.fired = false;
-                return;
-              }
-              onGo(v);
-            }}
-            className={`shrink-0 h-11 max-w-[220px] px-4 rounded-full border shadow-xl text-[15px] font-medium truncate select-none [-webkit-touch-callout:none] ${
+            onClick={() => onGo(v)}
+            style={{ order: reorder.orderOf(v.id) }}
+            className={`${reorder.draggingId === v.id ? "z-[5] outline-2 -outline-offset-2 outline-blue-400 " : ""}shrink-0 h-11 max-w-[220px] px-4 rounded-full border shadow-xl text-[15px] font-medium truncate select-none [-webkit-touch-callout:none] ${
               activeId === v.id ? "bg-blue-600 border-blue-500 text-white" : "bg-[#1c1c1e]/95 border-white/15 text-white/90 active:bg-white/20"
             }`}
           >
