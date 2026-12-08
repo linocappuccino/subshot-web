@@ -1,5 +1,6 @@
 "use client";
 
+import { firstChar } from "@/lib/emojiText";
 import { createContext, useContext, useEffect, useRef, useState } from "react";
 import type { Member, TodoItem, TodoList } from "@/lib/types";
 import type { PublicBoardTodoList, TodoElement } from "@/lib/board";
@@ -42,7 +43,7 @@ function initials(name: string): string {
     .split(/\s+/)
     .filter(Boolean)
     .slice(0, 2)
-    .map((p) => p[0]!.toUpperCase())
+    .map((p) => firstChar(p).toUpperCase())
     .join("");
 }
 

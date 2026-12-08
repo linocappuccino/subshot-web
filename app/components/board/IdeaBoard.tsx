@@ -1,5 +1,6 @@
 "use client";
 
+import { cutText } from "@/lib/emojiText";
 import { PRIORITY_COLORS, type Priority } from "@/lib/types";
 import { useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useLanguage } from "@/lib/i18n";
@@ -919,12 +920,12 @@ export function IdeaBoard({
     const rect = viewportRef.current?.getBoundingClientRect();
     if (!rect) return;
     const v = viewRef.current;
-    const scene: BoardView = { id: newId(), name: name.slice(0, 80), x: -v.x / v.scale, y: -v.y / v.scale, w: rect.width / v.scale, h: rect.height / v.scale };
+    const scene: BoardView = { id: newId(), name: cutText(name, 80), x: -v.x / v.scale, y: -v.y / v.scale, w: rect.width / v.scale, h: rect.height / v.scale };
     commit((d) => ({ ...d, views: [...(d.views ?? []), scene].slice(0, 50) }));
     setActiveScene(scene.id);
   }
   function renameScene(id: string, name: string) {
-    commit((d) => ({ ...d, views: (d.views ?? []).map((s) => (s.id === id ? { ...s, name: name.slice(0, 80) } : s)) }));
+    commit((d) => ({ ...d, views: (d.views ?? []).map((s) => (s.id === id ? { ...s, name: cutText(name, 80) } : s)) }));
   }
   function deleteScene(id: string) {
     commit((d) => ({ ...d, views: (d.views ?? []).filter((s) => s.id !== id) }));

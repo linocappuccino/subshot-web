@@ -10,6 +10,8 @@
      that component's comment for why (Lino: mobile should show one full-width tile per row, not a
      smaller version of the desktop masonry layout). */
   --video-tile-h: clamp(220px, 22vw, 400px);
+  /* 2026-12-08 — emoji fallback for titles and board texts */
+  --emoji-fonts: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji";
 }
 
 @theme inline {
@@ -40,7 +42,7 @@
    damit z.B. Screenreader/SEO weiterhin die normal geschriebene Version
    sehen. */
 h1 {
-  font-family: var(--font-bebas), var(--font-sans);
+  font-family: var(--font-bebas), var(--font-sans), var(--emoji-fonts);
   text-transform: uppercase;
   /* 2026-07-18, Lino: "bei der schrift ein wenig mehr abstand zwischen den
      buchstaben.. aber nur wenig" — was tuned for Anton, then re-verified on
@@ -244,6 +246,7 @@ html {
    Plain readable type: the global h1 rule above (Bebas, uppercase) is for page
    headings, not for headings someone writes inside a board note. */
 .board-text {
+  font-family: var(--font-sans), var(--emoji-fonts);
   font-size: 15px;
   line-height: 1.5;
   overflow-wrap: anywhere;
@@ -251,7 +254,7 @@ html {
 .board-text h1,
 .board-text h2,
 .board-text h3 {
-  font-family: var(--font-sans);
+  font-family: var(--font-sans), var(--emoji-fonts);
   text-transform: none;
   letter-spacing: normal;
   font-weight: 700;
@@ -286,7 +289,7 @@ html {
 
 /* 2026-10-08 — idea board post-it note: handwriting, lifted paper edge */
 .board-sticky {
-  font-family: var(--font-kalam), "Comic Sans MS", cursive;
+  font-family: var(--font-kalam), "Comic Sans MS", var(--emoji-fonts), cursive;
   font-size: 17px;
   line-height: 1.35;
   box-shadow: 0 1px 1px rgba(0, 0, 0, 0.12), 0 12px 14px -10px rgba(0, 0, 0, 0.65);
@@ -303,6 +306,7 @@ html {
   transform: rotate(3deg);
   box-shadow: 8px 12px 14px rgba(0, 0, 0, 0.45);
 }
+.board-sticky .board-text { font-family: inherit; }
 .board-sticky .board-text,
 .board-sticky .board-text * { color: inherit; }
 .board-sticky [data-empty="true"]::before { color: rgba(43, 42, 38, 0.4); }

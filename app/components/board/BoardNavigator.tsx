@@ -1,5 +1,6 @@
 "use client";
 
+import { cutText } from "@/lib/emojiText";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Modal } from "../ui/Modal";
 import { Button } from "../ui/Button";
@@ -91,7 +92,7 @@ export function elementLabel(el: BoardElement, t: (k: never) => string): string 
       return `${tt("ideaBoard.scene")} ${el.number}${el.title ? ` – ${el.title}` : ""}`;
     case "text":
     case "sticky":
-      return boardHtmlToPlain(el.html).split("\n")[0].slice(0, 80) || tt(el.type === "text" ? "ideaBoard.search.typeText" : "ideaBoard.menu.sticky");
+      return cutText(boardHtmlToPlain(el.html).split("\n")[0], 80) || tt(el.type === "text" ? "ideaBoard.search.typeText" : "ideaBoard.menu.sticky");
     case "group":
       return el.title || tt("ideaBoard.group");
     case "link":
@@ -415,7 +416,7 @@ export function TagEditor({
 
   const has = (tg: string) => tags.some((x) => x.toLowerCase() === tg.toLowerCase());
   function add(raw: string) {
-    const tg = raw.replace(/^#/, "").split(/\s+/).join(" ").trim().slice(0, 30);
+    const tg = cutText(raw.replace(/^#/, "").split(/\s+/).join(" ").trim(), 30);
     if (tg && !has(tg) && tags.length < 10) setTags([...tags, tg]);
     setInput("");
   }

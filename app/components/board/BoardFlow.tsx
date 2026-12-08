@@ -12,6 +12,7 @@
  * a click on a line removes it. The Ansicht / Bearbeiten switch is
  * per person (local state) and never touches the play progress.
  */
+import { cutText } from "@/lib/emojiText";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { FlowElement, FlowStep } from "@/lib/board";
 import { flowAdvance, flowCurrent, newFlowStepId, type FlowAction, type FlowState } from "@/lib/flow";
@@ -117,7 +118,7 @@ function FlowPlayer({ el, editable, onPlay }: { el: FlowElement; editable: boole
                 title={s?.text}
                 className={`max-w-[220px] truncate rounded-full px-2 py-0.5 text-[11px] ${e.a === "no" ? "bg-red-500/15 text-red-200" : e.a === "yes" ? "bg-emerald-500/15 text-emerald-200" : "bg-white/10 text-white/60"}`}
               >
-                {(s?.text || "…").slice(0, 40)} · {label}
+                {cutText(s?.text || "…", 40)} · {label}
               </span>
             );
           })}

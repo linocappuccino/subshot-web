@@ -4,6 +4,7 @@ import { Geist, Geist_Mono, Anton, Bebas_Neue, Kalam } from "next/font/google";
 import { ClerkProvider } from "@clerk/nextjs";
 import { deDE, enUS } from "@clerk/localizations";
 import { LANGUAGE_COOKIE } from "@/lib/i18nConstants";
+import { EmojiInputGuard } from "@/app/components/EmojiInputGuard";
 import { ToastProvider } from "@/app/components/ui/Toast";
 import { TrialExpiredDialog } from "@/app/components/ui/TrialExpiredDialog";
 import { InsufficientCreditsDialog } from "@/app/components/ui/InsufficientCreditsDialog";
@@ -92,7 +93,10 @@ export default async function RootLayout({
       <body className="min-h-full flex flex-col bg-[#161616] text-[#f0f0f0]">
         {guest ? (
           <NoClerk>
-            <ToastProvider>{children}</ToastProvider>
+            <ToastProvider>
+              <EmojiInputGuard />
+              {children}
+            </ToastProvider>
             {/* 2026-11-17 — legal links on every guest page */}
             <footer data-guest-legal className="mt-auto flex justify-center gap-4 px-4 py-6 text-[11px] text-white/35">
               <a href="https://subshot.ch/impressum" className="hover:text-white/70">{isEnglish ? "Imprint" : "Impressum"}</a>
@@ -101,7 +105,10 @@ export default async function RootLayout({
           </NoClerk>
         ) : (
           <>
-            <ToastProvider>{children}</ToastProvider>
+            <ToastProvider>
+              <EmojiInputGuard />
+              {children}
+            </ToastProvider>
             <TrialExpiredDialog />
             <InsufficientCreditsDialog />
             <StorageLimitDialog />

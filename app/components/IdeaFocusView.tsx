@@ -1,5 +1,6 @@
 "use client";
 
+import { cutText, firstChar } from "@/lib/emojiText";
 import { BoardDubbingContext, type BoardDubbingApi } from "./board/BoardDubbing";
 import { BoardCreditsContext, type BoardCreditsApi } from "./board/BoardCredits";
 import { IdeaFassungenButton } from "./RequiredFassungen";
@@ -133,7 +134,7 @@ function boardSummary(data: BoardData, sticky: StickyCover = null) {
   const first = nonEmpty[0];
   return {
     text: nonEmpty.map((el) => (el.type === "text" ? el.html : "")).join("<div><br></div>"),
-    board_text_preview: first && first.type === "text" ? boardHtmlToPlain(first.html).slice(0, 400) : "",
+    board_text_preview: first && first.type === "text" ? cutText(boardHtmlToPlain(first.html), 400) : "",
     board_cover_url: chosen ?? sticky?.src ?? coverSrcOf(images[0]),
   };
 }
@@ -653,7 +654,7 @@ function IdeaBoardScreen({
                     className="w-7 h-7 rounded-full border-2 border-[#161616] flex items-center justify-center text-[11px] font-bold text-white"
                     style={{ background: p.color }}
                   >
-                    {p.name.trim()[0]?.toUpperCase() ?? "?"}
+                    {firstChar(p.name.trim()).toUpperCase() || "?"}
                   </span>
                 ))}
                 {collab.peers.length > 5 && (

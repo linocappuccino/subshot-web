@@ -6,6 +6,7 @@
 // beams coloured by Kelvin; looks (variants) with a numbered fixture list; undo / redo; PNG / PDF export done in the
 // browser (no server files). SVG only. Touch: one finger drags, two fingers zoom / pan. Read-only for guests.
 
+import { cutText } from "@/lib/emojiText";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import {
@@ -203,7 +204,7 @@ export function LightPlotEditor({
     }
     if (tool === "text" && editable) {
       const text = window.prompt(L.label, "")?.trim();
-      if (text) add({ ...plot, room: { ...plot.room, labels: [...plot.room.labels, { id: lpId(), x: snap(w.x), y: snap(w.y), text: text.slice(0, 80) }] } }, "");
+      if (text) add({ ...plot, room: { ...plot.room, labels: [...plot.room.labels, { id: lpId(), x: snap(w.x), y: snap(w.y), text: cutText(text, 80) }] } }, "");
       setTool("select");
       return;
     }
@@ -422,7 +423,7 @@ export function LightPlotEditor({
   };
   const renameLook = () => {
     const name = window.prompt(L.rename, look.name)?.trim();
-    if (name) commit(setLook((lk) => ({ ...lk, name: name.slice(0, 40) })));
+    if (name) commit(setLook((lk) => ({ ...lk, name: cutText(name, 40) })));
   };
   const deleteLook = () => {
     if (plot.looks.length < 2) return;
@@ -547,7 +548,7 @@ export function LightPlotEditor({
           value={title}
           disabled={!editable}
           onChange={(e) => setTitle(e.target.value)}
-          onBlur={() => editable && onCommit({ title: title.trim().slice(0, 200) })}
+          onBlur={() => editable && onCommit({ title: cutText(title.trim(), 200) })}
           className="w-32 md:w-48 shrink-0 min-w-0 bg-transparent text-[14px] font-semibold outline-none border-b border-transparent focus:border-white/30"
           aria-label={L.title}
         />
